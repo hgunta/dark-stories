@@ -2044,3 +2044,9 @@ html[data-font-compare] .review-notice button {font-size:16px;line-height:1.45; 
 .review-settings { text-align:center; margin:18px auto 0; max-width:620px; }
 .review-settings summary { display:inline-block; cursor:pointer; text-decoration:underline; color:var(--paper-light); font-size:15px; }
 .review-settings p { margin:8px 0; text-align:left; }
+
+/* Keep the premise entirely story-only; one readable review control outside the chat. */
+html[data-font-compare] #game-view #case-privacy {flex:0 0 auto;align-self:center;margin:2px auto 4px;padding:3px 8px;min-height:24px;color:var(--paper-light);font-size:15px;line-height:1.25;text-align:center;background:transparent;border:0;text-decoration:underline;cursor:pointer;}
+#game-view #case-privacy[hidden]{display:none !important;}
+html[data-font-compare] #game-view #case-privacy:hover {color:#fff;}
+@media(max-width:650px){html[data-font-compare] #game-view #case-privacy {font-size:14px;}}

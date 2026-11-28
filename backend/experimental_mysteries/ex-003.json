@@ -1,0 +1,59 @@
+{
+  "mystery_id": "ex-003",
+  "title": "The Offshore Bell",
+  "premise_public": "A man takes a walk along a cliff he knows well. A bell rings offshore, as it often does. Earlier that day, however, a rope connected to the bell broke. The man falls to his death. Why did the rope matter if the bell still rang?",
+  "solution_summary": "The blind man relied on the position of an offshore bell to navigate; its buoy drifted after the rope broke, so the misleading sound led him off the cliff.",
+  "minimum_solution": "The blind man relied on the position of an offshore bell to navigate; its buoy drifted after the rope broke, so the misleading sound led him off the cliff.",
+  "facts": [
+    {
+      "text": "The walker was blind.",
+      "required": true
+    },
+    {
+      "text": "He navigated using the sound of a bell on a moored buoy as a positional reference.",
+      "required": true
+    },
+    {
+      "text": "The broken rope allowed the buoy to drift, making the sound misleading.",
+      "required": true
+    },
+    {
+      "text": "Following the displaced reference led him into danger at the cliff.",
+      "required": true
+    },
+    {
+      "text": "The bell itself still functioned.",
+      "required": false
+    }
+  ],
+  "acceptable_solutions": [
+    "The blind man relied on the position of an offshore bell to navigate; its buoy drifted after the rope broke, so the misleading sound led him off the cliff.",
+    "A drifting bell moved his auditory landmark, and he fell because he navigated by its sound.",
+    "The mooring failed and his usual sound-based orientation no longer matched the safe route.",
+    "The blind man judged his distance from the cliff edge by the sound of the bell. After the mooring broke the bell drifted, and he misjudged the edge and fell."
+  ],
+  "hints": [
+    "Consider how the man normally knew where he was.",
+    "The sound still worked, but its position had changed."
+  ],
+  "forbidden_reveals": [
+    "blind",
+    "buoy",
+    "mooring",
+    "drift",
+    "distance from the edge",
+    "auditory landmark"
+  ],
+  "metadata": {
+    "difficulty": "hard",
+    "tags": [
+      "causal-chain",
+      "navigation"
+    ],
+    "source_credit": {
+      "name": "Jed Hartman's situation puzzle collection, #1.75",
+      "url": "https://www.kith.org/jed/situation-puzzles/answers-to-jeds-list-of-situation-puzzles/"
+    },
+    "preview_pilot": true
+  }
+}

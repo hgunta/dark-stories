@@ -114,6 +114,8 @@ try {
   if (await page.locator('#share-sheet-overlay').isVisible())
     throw Error('Default review must not interrupt gameplay');
   await page.locator('#back-to-cases').click();
+  if(await page.locator('#review-delete-saved').isVisible()) throw Error('Privacy settings should be collapsed by default');
+  await page.locator('#review-notice summary').click();
   await page.locator('#review-delete-saved').click();
   await page.waitForFunction(()=>document.getElementById('review-settings-status').textContent.includes('Saved chats deleted'));
   if(deletes.length!==2) throw Error('Expected both saved chat receipts to be deleted');

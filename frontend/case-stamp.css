@@ -2039,3 +2039,8 @@ html[data-font-compare] .review-notice button {font-size:16px;line-height:1.45; 
 .review-notice { margin:8px 0; }
 .review-notice button {background:transparent;border:0;text-decoration:underline;padding:4px 0;cursor:pointer;}
 @media(max-width:650px){html[data-font-compare] .review-notice,html[data-font-compare] .review-notice button {font-size:15px;}}
+
+/* Keep the homepage action area clean; privacy details stay accessible on demand. */
+.review-settings { text-align:center; margin:18px auto 0; max-width:620px; }
+.review-settings summary { display:inline-block; cursor:pointer; text-decoration:underline; color:var(--paper-light); font-size:15px; }
+.review-settings p { margin:8px 0; text-align:left; }

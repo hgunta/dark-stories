@@ -2032,3 +2032,10 @@ html[data-font-compare] #game-view .case-privacy-link {
   html[data-font-compare] #share-sheet-overlay .share-sheet h2 { font-size:21px; }
   html[data-font-compare] #game-view .case-privacy-link { font-size:15px; }
 }
+
+/* Default review is a visible notice, never a permission interruption. */
+html[data-font-compare] .review-notice,
+html[data-font-compare] .review-notice button {font-size:16px;line-height:1.45; color:var(--paper-light);}
+.review-notice { margin:8px 0; }
+.review-notice button {background:transparent;border:0;text-decoration:underline;padding:4px 0;cursor:pointer;}
+@media(max-width:650px){html[data-font-compare] .review-notice,html[data-font-compare] .review-notice button {font-size:15px;}}

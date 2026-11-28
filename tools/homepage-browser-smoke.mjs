@@ -106,8 +106,10 @@ try {
     throw Error('Consent sheet should not interrupt the premise');
   if (!requests.every(r=>r.transcript_capture==='default_notice_v1'))
     throw Error('New browser sessions should request notified default review');
-  if (!(await page.locator('#case-review-notice').isVisible()))
-    throw Error('The data-use notice must be visible before sending');
+  if (!(await page.locator('#case-privacy').isVisible()) || !(await page.locator('#case-privacy').textContent()).includes('Chats saved for review'))
+    throw Error('The compact data-use notice must be visible before sending');
+  if (await page.locator('#case-brief #case-privacy, #case-brief #case-review-notice').count())
+    throw Error('The premise must contain no review notice or controls');
   await page.locator('#input').fill('Is the location important?');
   await page.locator('#send').click();
   await page.locator('.msg.bot').last().waitFor();

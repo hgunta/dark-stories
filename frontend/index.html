@@ -42,7 +42,7 @@
         <button type="button" class="pixel-button" id="start-game" disabled>Open case</button>
       </div>
       <p id="landing-status" role="status" aria-live="polite" class="landing-status"></p>
-      <p id="review-notice" class="review-notice" hidden>Game chats are saved by default for human moderator review, with common contact details redacted. Default review chats are excluded from AI-training exports. Avoid personal details. <button id="review-preference" type="button">Turn off chat review</button> · <button id="review-delete-saved" type="button">Delete saved chats</button><span id="review-settings-status" role="status"></span></p>
+      <p id="review-notice" class="review-notice" hidden>Game chats are saved by default for human moderator review, with common contact details redacted. Avoid personal details. You can turn review off or delete saved chats. <button id="review-preference" type="button">Turn off chat review</button> · <button id="review-delete-saved" type="button">Delete saved chats</button><span id="review-settings-status" role="status"></span></p>
       <div class="landing-or" aria-hidden="true"><span>OR</span></div>
       <button type="button" class="home-secondary" id="browse-cases">Browse all cases</button>
       <section id="library-section" class="library-section" hidden aria-label="Explore the Mystery Library">
@@ -672,9 +672,11 @@
       TRANSCRIPT_DELETE_TOKEN=data.playtest_deletion_token;
       try { rememberReviewReceipt(TRANSCRIPT_DELETE_TOKEN); }
       catch {
-        try { await deleteTranscript(TRANSCRIPT_DELETE_TOKEN); TRANSCRIPT_DELETE_TOKEN=null; }
-        catch { /* Keep the live receipt and deletion control available for retry. */ }
+        // No chat has been sent yet. If deletion is unavailable, abandon this
+        // empty room and open a new one with capture explicitly disabled.
         setReviewPreference(false);
+        try { await deleteTranscript(TRANSCRIPT_DELETE_TOKEN); TRANSCRIPT_DELETE_TOKEN=null; }
+        catch { return createRoom(mystery_id); }
       }
       el("playtest-opt-in").checked=!!TRANSCRIPT_DELETE_TOKEN;
       showCaseReviewNotice();
@@ -1138,9 +1140,6 @@
     el('input').blur();
     el('share-sheet-overlay').hidden = false;
     el('share-sheet-no').focus();
-  }
-  function maybeOfferSharingSheet() {
-    if (!sharingPromptHasBeenSeen() && CHAT_SHARE_ELIGIBLE) openSharingSheet();
   }
   function declineSharingSheet() {
     markSharingPromptSeen('declined');

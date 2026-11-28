@@ -32,12 +32,12 @@ async function refresh(){
     const b=document.createElement("button");b.type="button";b.className="session";
     b.append(text("strong",item.case_id+" • "+(item.outcome||"In progress")),
       text("span",(item.rating ? item.rating+"/5 • " : "")+item.turn_count+" turns • "+item.reviewed_turns+" reviewed"),
-      text("small",new Date(item.started_at).toLocaleString()));
+      text("small",(item.capture_basis==="default_notice_v1"?"Default review • no training export":"Explicit opt-in")+" • "+new Date(item.started_at).toLocaleString()));
     b.addEventListener("click",()=>loadSession(item.id));
     $("sessions").append(b);
   }
-  if(!data.sessions.length)$("sessions").append(text("p","No opted-in conversations available."));
-  status("Review data loaded. "+data.sessions.length+" consented sessions shown.");
+  if(!data.sessions.length)$("sessions").append(text("p","No review conversations available."));
+  status("Review data loaded. "+data.sessions.length+" review sessions shown.");
   if(activeId && data.sessions.some(x=>x.id===activeId))await loadSession(activeId);
   else activeId=null;
  }catch(e){status(e.message);}
@@ -48,7 +48,7 @@ async function loadSession(id){
  try{
   const s=await get("/api/review/session/"+encodeURIComponent(id));
   $("conversation-heading").textContent=s.case_id+" • Conversation";
-  $("session-meta").textContent="Revision "+s.revision+" • "+(s.outcome||"In progress")+" • Rating "+(s.rating??"—");
+  $("session-meta").textContent="Revision "+s.revision+" • "+(s.outcome||"In progress")+" • Rating "+(s.rating??"—")+" • "+(s.capture_basis==="default_notice_v1"?"Default review (no training export)":"Explicit opt-in");
   for(const turn of s.turns){
     const item=document.createElement("article");item.className="turn";
     item.append(text("small","#"+turn.ordinal+" • "+turn.kind+" • "+new Date(turn.recorded_at).toLocaleTimeString()));

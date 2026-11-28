@@ -1971,3 +1971,36 @@ html[data-font-compare] .case-finished button {font-size:16px !important;line-he
   #game-view .composer .composer-hint { min-width:42px; padding:5px 3px; }
   #game-view .composer:has(#input:placeholder-shown):not(:focus-within) .composer-prompt { right:142px; font-size:10px !important; }
 }
+
+
+/* End-of-case ratings: use the same body scale as the chat, not the old
+   tiny pixel-font rules. SVG stars retain the existing fill/hover behavior. */
+#game-view .chat .feedback-panel {
+  --feedback-copy-size:19px;
+  font-family:var(--font-body);
+}
+html[data-font-compare] #game-view .chat .feedback-panel,
+html[data-font-compare] #game-view .chat .feedback-panel p,
+html[data-font-compare] #game-view .chat .feedback-panel label,
+html[data-font-compare] #game-view .chat .feedback-panel button:not(.rating-star),
+html[data-font-compare] #game-view .chat .feedback-panel select,
+html[data-font-compare] #game-view .chat .feedback-panel textarea {
+  font-size:var(--feedback-copy-size) !important;
+  line-height:1.5;
+}
+html[data-font-compare] #game-view .chat .feedback-panel .rating-star {
+  font-size:32px !important;
+  line-height:1;
+  flex:0 0 auto;
+  padding:0;
+}
+#game-view .chat .feedback-panel .rating-star svg {
+  display:block;
+  width:32px;
+  height:32px;
+  pointer-events:none;
+}
+@media(max-width:650px) {
+  #game-view .chat .feedback-panel { --feedback-copy-size:16px; }
+  #game-view .chat .feedback-panel .rating-star svg { width:30px; height:30px; }
+}

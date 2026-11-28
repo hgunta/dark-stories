@@ -32,6 +32,7 @@ await page.route('**/api/playtest/delete', route => {
 try {
   await page.goto(base,{waitUntil:'domcontentloaded'});
   await page.locator('#start-game:not([disabled])').waitFor();
+  if (!(await page.locator('#review-summary').isVisible()) || !(await page.locator('#review-summary').textContent()).includes('Chats saved for moderator review')) throw Error('Homepage must disclose default review before playing');
   const title=await page.title();
   if(!title.includes('Crack the Case'))throw Error('Incorrect browser title: '+title);
   // Landing should have one browse action, one start action, no extra pitch.
@@ -106,10 +107,8 @@ try {
     throw Error('Consent sheet should not interrupt the premise');
   if (!requests.every(r=>r.transcript_capture==='default_notice_v1'))
     throw Error('New browser sessions should request notified default review');
-  if (!(await page.locator('#case-privacy').isVisible()) || !(await page.locator('#case-privacy').textContent()).includes('Chats saved for review'))
-    throw Error('The compact data-use notice must be visible before sending');
-  if (await page.locator('#case-brief #case-privacy, #case-brief #case-review-notice').count())
-    throw Error('The premise must contain no review notice or controls');
+  if (await page.locator('#game-view #case-privacy, #game-view #case-review-notice').count())
+    throw Error('The game must contain no review notice or controls');
   await page.locator('#input').fill('Is the location important?');
   await page.locator('#send').click();
   await page.locator('.msg.bot').last().waitFor();

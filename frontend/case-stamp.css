@@ -2050,3 +2050,9 @@ html[data-font-compare] #game-view #case-privacy {flex:0 0 auto;align-self:cente
 #game-view #case-privacy[hidden]{display:none !important;}
 html[data-font-compare] #game-view #case-privacy:hover {color:#fff;}
 @media(max-width:650px){html[data-font-compare] #game-view #case-privacy {font-size:14px;}}
+
+/* Privacy is a discreet footer link, never part of the featured case or chat. */
+.landing-privacy-footer { width:100%; text-align:center; padding:26px 12px 14px; margin-top:auto; box-sizing:border-box; }
+.landing-privacy-footer .review-settings { margin:0 auto; }
+html[data-font-compare] .landing-privacy-footer .review-settings summary {font-size:14px;line-height:1.4;opacity:.85;}
+.landing-privacy-footer .review-settings summary:focus-visible {outline:2px solid currentColor;outline-offset:4px;}

@@ -5,12 +5,14 @@ import base64
 import json
 import re
 import httpx
+from review_dashboard import agent_status as status
 
 FACTORY = "hgunta/dark-stories-factory"
 GAME = "hgunta/dark-stories"
 PUBLIC_PATHS = {"pulls?state=open&per_page=100", "actions/runs?per_page=30"}
 PRIVATE_PATHS = {"pulls?state=open&per_page=100", "issues?state=open&per_page=100",
                  "actions/runs?per_page=30", "contents/control_center/agent_budget.json?ref=main"}
+PRIVATE_PATHS.update(status.REPORT_PATHS.values())
 MARKER = re.compile(r"^\[PM:[a-z0-9-]+:[a-z0-9-]+\] (P[0-2]) ")
 
 
@@ -115,13 +117,20 @@ def snapshot(private_get, public_reader=public_get):
     # Use explicit keys; public calls contain no private credentials.
     keys = sorted(PRIVATE_PATHS) + ["public:" + p for p in sorted(PUBLIC_PATHS)]
     requests += [(public_reader, p) for p in sorted(PUBLIC_PATHS)]
-    with ThreadPoolExecutor(max_workers=6) as pool:
+    with ThreadPoolExecutor(max_workers=9) as pool:
         values = dict(zip(keys, pool.map(lambda a: safe_read(*a), requests)))
     fp = rows(values["pulls?state=open&per_page=100"])
     gp = rows(values["public:pulls?state=open&per_page=100"])
     issues = rows(values["issues?state=open&per_page=100"])
     fr = runs(values["actions/runs?per_page=30"])
     gr = runs(values["public:actions/runs?per_page=30"])
+    now = datetime.now(timezone.utc)
+    qa_report = status.decode_report(values[status.REPORT_PATHS["qa"]], "qa", now)
+    qa_source = "Live GitHub"
+    qa_runs = gr
+    if qa_runs is None and qa_report is not None:
+        qa_runs = qa_report["workflow_runs"]
+        qa_source = "Private relay · observed " + status.relative(qa_report["observed_at"], now)
     valid_fp = [p for p in fp or [] if number(p.get("number"))]
     valid_gp = [p for p in gp or [] if number(p.get("number"))]
     concepts = [p for p in valid_fp if ref(p).startswith("concept-daily/")]
@@ -140,27 +149,25 @@ def snapshot(private_get, public_reader=public_get):
     approvals += [pr_item(GAME,p) for p in valid_gp]
     approvals.sort(key=lambda x: x["time"], reverse=True)
     workflow = []
-    for repo, data in ((FACTORY, fr), (GAME, gr)):
+    for repo, data in ((FACTORY, fr), (GAME, qa_runs)):
         workflow += [run_item(repo,r) for r in data or [] if number(r.get("id"))]
     workflow.sort(key=lambda x: x["time"], reverse=True)
     activity = workflow + [dict(x, title="Task: "+x["title"], status="Open", repo="Factory") for x in tasks]
     activity += [dict(pr_item(FACTORY,p), title="Concept: "+string(p.get("title"))) for p in concepts]
     activity += approvals
     activity.sort(key=lambda x: x["time"], reverse=True)
-    agents = []
-    for title, source, predicate, url in [
-        ("Product Manager", fr, lambda n:"product manager" in n, f"https://github.com/{FACTORY}/actions/workflows/product-manager.yml"),
-        ("Mystery Studio", fr, lambda n:"concept funnel" in n, f"https://github.com/{FACTORY}/actions"),
-        ("QA", gr, lambda n:"qa" in n or "smoke" in n or "tests" in n, f"https://github.com/{GAME}/actions"),
-    ]:
-        match = [run_item(FACTORY if source is fr else GAME,r) for r in source or []
-                 if number(r.get("id")) and predicate(string(r.get("name")).lower())]
-        match.sort(key=lambda x:x["time"], reverse=True)
-        latest = match[0] if match else None
-        agents.append({"title":title,"status":latest["status"] if latest else "Unavailable" if source is None else "No matching recent run",
-                       "time":latest["time"] if latest else "", "url":latest["url"] if latest else url})
-    agents += [{"title":"Engineering agent","status":"Schedule/run status not connected","time":"","url":"https://chatgpt.com/tasks"},
-               {"title":"Founder briefing","status":"Schedule/run status not connected","time":"","url":"https://chatgpt.com/tasks"}]
+    agents = [
+        status.workflow_agent("Product Manager", FACTORY, fr, "product manager", 16, now),
+        status.workflow_agent("Mystery Studio", FACTORY, fr, "concept funnel", 17, now),
+        status.qa_agent(qa_runs, qa_source, now),
+    ]
+    for key, title in (("engineering", "Engineering agent"), ("briefing", "Founder briefing")):
+        report = status.decode_report(values[status.REPORT_PATHS[key]], key, now)
+        agents.append(status.chat_agent(title, report, now))
+        if report and report["last_run"]:
+            activity.append({"title":title+": "+report["task"],"status":report["state"],
+                             "url":"https://chatgpt.com/tasks","time":date(report["last_run"]),"repo":"ChatGPT report"})
+    activity.sort(key=lambda x:x["time"], reverse=True)
     return {"observed": datetime.now(timezone.utc).strftime("%Y-%m-%d %H:%M UTC"),
             "tasks":tasks[:20],"task_count":count(issues,len(tasks)),
             "approvals":approvals[:20],"approval_count":"Unavailable" if fp is None and gp is None else
@@ -169,4 +176,4 @@ def snapshot(private_get, public_reader=public_get):
             "agents":agents,"activity":activity[:18],
             "budget":budget(values["contents/control_center/agent_budget.json?ref=main"]),
             "gaps":[label for label,value in (("Private PRs",fp),("Private issues",issues),("Private workflow runs",fr),
-                     ("Public PRs",gp),("Public workflow runs",gr)) if value is None]}
+                     ("Public PRs",gp),("Public workflow runs",qa_runs)) if value is None]}

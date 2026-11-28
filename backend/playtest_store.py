@@ -30,8 +30,8 @@ def redact(value):
 class PlaytestStore:
     """One session contains ONLY case/version + bounded event counts by default.
 
-    Transcript rows are written only when the same session has opted in and
-    has not been disabled after a multiplayer join or revocation.
+    Transcript rows require a capture authorization row (explicit opt-in or
+    notified default review) and stop after a multiplayer join or revocation.
     """
     def __init__(self, dsn):
         if not isinstance(dsn, str) or not dsn.startswith(("postgresql://","postgres://")):
@@ -80,6 +80,8 @@ class PlaytestStore:
                 )""")
                 # Safe additive migration for existing Render pilot records and
                 # fresh Neon DBs. No user text is logged or exposed.
+                db.execute("""ALTER TABLE ds_playtest_consent
+                    ADD COLUMN IF NOT EXISTS capture_basis TEXT NOT NULL DEFAULT 'explicit_opt_in'""")
                 db.execute("""ALTER TABLE ds_playtest_transcript
                     ADD COLUMN IF NOT EXISTS moderator_text TEXT NOT NULL DEFAULT ''""")
                 db.execute("""ALTER TABLE ds_playtest_sessions
@@ -116,8 +118,10 @@ class PlaytestStore:
                        (sid,case_id,revision))
         return sid
 
-    def consent(self, sid):
-        """Return one-time deletion receipt, never record raw token in DB."""
+    def consent(self, sid, *, capture_basis="explicit_opt_in"):
+        """Authorize capture and issue a deletion receipt; basis is not inferred consent."""
+        if capture_basis not in {"explicit_opt_in", "default_notice_v1"}:
+            raise ValueError("invalid capture basis")
         token = secrets.token_urlsafe(32)
         digest = sha256(token.encode()).hexdigest()
         self.initialize()
@@ -128,7 +132,7 @@ class PlaytestStore:
             prior=db.execute("SELECT 1 FROM ds_playtest_consent WHERE session_id=%s",(sid,)).fetchone()
             if prior:
                 raise ValueError("session has already opted in")
-            db.execute("INSERT INTO ds_playtest_consent(session_id,token_digest) VALUES (%s,%s)",(sid,digest))
+            db.execute("INSERT INTO ds_playtest_consent(session_id,token_digest,capture_basis) VALUES (%s,%s,%s)",(sid,digest,capture_basis))
         return token
 
     def record(self, sid, ordinal, kind, text, label, *, consent_on=False, moderator_text=""):

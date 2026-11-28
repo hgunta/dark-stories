@@ -53,9 +53,9 @@ def test_no_per_case_images_and_approved_fonts_and_magnifier():
     parser = Tags()
     parser.feed(html)
     assert not any(tag == "img" for tag, _ in parser.tags)
-    assert "fonts.googleapis.com/css2?family=Press+Start+2P" in html
+    assert "fonts.googleapis.com/css2?family=Jersey+15" in html
     assert "Inter:wght" not in html
-    assert "Press+Start+2P" in html
+    assert "Press+Start+2P" not in html
     assert "Pixelify" not in html
     assert "Pixelify Sans" not in css
     assert "Silkscreen" not in html
@@ -66,7 +66,8 @@ def test_no_per_case_images_and_approved_fonts_and_magnifier():
     assert "font-stretch:normal !important" in css
     assert 'placeholder="Ask yes/no questions to crack the case"' in html
     assert 'class="composer-prompt"' in html
-    assert '"Press Start 2P"' in css
+    assert re.search(r'--font-pixel:\s*"Jersey 15"\s*,', css)
+    assert not re.search(r'--font-pixel:\s*"Press Start 2P"', css)
     assert '--font-body: var(--font-pixel)' in css
     assert 'font-synthesis:none' in css
     assert 'font-stretch:normal' in css

@@ -331,11 +331,12 @@ def test_answer_and_hint_callbacks_are_idempotent(recording, client, create_room
 
 
 def test_ai_timeout_is_a_bounded_error_code(recording, client, create_room, moderator):
+    from httpx import Request
     from openai import APITimeoutError
 
     room = create_room()
     completion = moderator()
-    completion.side_effect = APITimeoutError(request=Mock())
+    completion.side_effect = APITimeoutError(request=Request("POST", "https://example.invalid/"))
     response = post(client, room)
     assert response.status_code == 503
     assert response.json() == {"detail": "The moderator is unavailable. Please try again."}

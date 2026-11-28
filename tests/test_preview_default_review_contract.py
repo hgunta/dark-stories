@@ -6,7 +6,9 @@ def read(path):
 
 def test_no_automatic_permission_sheet_and_notice_present():
     html = read("frontend/index.html")
-    assert "are saved by default for human moderator review" in html
+    assert "We save game chats started here by default" in html
+    assert "Save my chats: On" in html
+    assert "Save my chats: Off" in html
     assert '<footer class="landing-privacy-footer"' in html
     assert '<summary id="review-summary">Privacy</summary>' in html
     assert "maybeOfferSharingSheet()" not in html

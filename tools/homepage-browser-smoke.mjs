@@ -34,7 +34,8 @@ try {
   await page.locator('#start-game:not([disabled])').waitFor();
   if (!(await page.locator('footer #review-summary').isVisible()) || (await page.locator('#review-summary').textContent()).trim()!=='Privacy') throw Error('Expected a discreet footer privacy link');
   await page.locator('#review-summary').click();
-  if (!(await page.locator('#review-notice p').isVisible()) || !(await page.locator('#review-notice p').textContent()).includes('saved by default')) throw Error('Footer must disclose default review');
+  if (!(await page.locator('#review-notice p').first().isVisible()) || !(await page.locator('#review-notice p').first().textContent()).includes('saved by default')) throw Error('Footer must disclose default review');
+  if((await page.locator('#review-state').textContent()).trim()!=='Save my chats: On') throw Error('New players must see chat saving on');
   await page.locator('#review-summary').click();
   const title=await page.title();
   if(!title.includes('Crack the Case'))throw Error('Incorrect browser title: '+title);
@@ -125,6 +126,7 @@ try {
   await page.locator('#review-notice summary').click();
   await page.locator('#review-delete-saved').click();
   await page.waitForFunction(()=>document.getElementById('review-settings-status').textContent.includes('Saved chats deleted'));
+  if((await page.locator('#review-state').textContent()).trim()!=='Save my chats: Off') throw Error('Deletion must display chat saving off');
   if(deletes.length!==2) throw Error('Expected both saved chat receipts to be deleted');
   await page.locator('#start-game').click();
   await page.waitForFunction(()=>!document.getElementById('game-view').hidden);

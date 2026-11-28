@@ -16,7 +16,7 @@
       document.documentElement.dataset.fontCompare = allowed.includes(choice) ? choice : 'jersey15';
     })();
   </script>
-  <link rel="stylesheet" href="/static/case-stamp.css?v=voice-controls-consistent-20261115" />
+  <link rel="stylesheet" href="/static/case-stamp.css?v=feedback-type-20261128" />
 </head>
 <body>
   <header class="site-header">
@@ -48,7 +48,7 @@
         <div class="library-heading"><h2>Case files</h2><span id="case-count"></span></div>
         <div id="case-grid" class="case-grid case-file-stack" aria-label="Choose a case file"></div>
         <details class="case-source-credits"><summary>Classic case credits (source links may contain spoilers)</summary>
-          <p>The Offshore Bell and Death at Sea: inspired by <a href="https://www.kith.org/jed/situation-puzzles/answers-to-jeds-list-of-situation-puzzles/" target="_blank" rel="noopener noreferrer">Jed Hartman's situation puzzle collection</a>.</p>
+          <p>Death at Sea: inspired by <a href="https://www.kith.org/jed/situation-puzzles/answers-to-jeds-list-of-situation-puzzles/" target="_blank" rel="noopener noreferrer">Jed Hartman's situation puzzle collection</a>.</p>
           <p>The Music That Stopped Too Soon: inspired by <a href="https://turtlenoir.com/blog/lateral-thinking-puzzles-with-answers/" target="_blank" rel="noopener noreferrer">Turtle Noir's lateral thinking puzzles</a>.</p>
           <p>The Race to Finish Last: adapted from <a href="https://upload.wikimedia.org/wikipedia/commons/c/c0/Happy-Maths-3-English.pdf" target="_blank" rel="noopener noreferrer">The Slow Horse Race in Happy Maths – 3: Measurements, Mala Kumar, © Pratham Books (2008; 2013 edition)</a>, <a href="https://creativecommons.org/licenses/by/3.0/" target="_blank" rel="noopener noreferrer">CC BY 3.0</a>. Rewritten for Crack the Case; no illustrations used.</p>
           <p>The Silent Hotel Call: inspired by <a href="https://www.kraftylab.com/blog/lateral-thinking-puzzles" target="_blank" rel="noopener noreferrer">KraftyLab's lateral thinking puzzles</a>.</p>
@@ -109,11 +109,11 @@
 
         <section id="feedback-panel" class="feedback-panel" hidden aria-label="Rate this case">
           <div class="rating-stars" id="rating-stars" role="group" aria-label="Rate this case out of five stars">
-              <button type="button" class="rating-star" data-rating="1" aria-label="1 star" aria-pressed="false">★</button>
-              <button type="button" class="rating-star" data-rating="2" aria-label="2 stars" aria-pressed="false">★</button>
-              <button type="button" class="rating-star" data-rating="3" aria-label="3 stars" aria-pressed="false">★</button>
-              <button type="button" class="rating-star" data-rating="4" aria-label="4 stars" aria-pressed="false">★</button>
-              <button type="button" class="rating-star" data-rating="5" aria-label="5 stars" aria-pressed="false">★</button>
+              <button type="button" class="rating-star" data-rating="1" aria-label="1 star" aria-pressed="false"><svg viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path fill="currentColor" d="M12 1.8l3.1 6.3 7 .9-5.1 5 1.2 7-6.2-3.3-6.2 3.3 1.2-7-5.1-5 7-.9z"/></svg></button>
+              <button type="button" class="rating-star" data-rating="2" aria-label="2 stars" aria-pressed="false"><svg viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path fill="currentColor" d="M12 1.8l3.1 6.3 7 .9-5.1 5 1.2 7-6.2-3.3-6.2 3.3 1.2-7-5.1-5 7-.9z"/></svg></button>
+              <button type="button" class="rating-star" data-rating="3" aria-label="3 stars" aria-pressed="false"><svg viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path fill="currentColor" d="M12 1.8l3.1 6.3 7 .9-5.1 5 1.2 7-6.2-3.3-6.2 3.3 1.2-7-5.1-5 7-.9z"/></svg></button>
+              <button type="button" class="rating-star" data-rating="4" aria-label="4 stars" aria-pressed="false"><svg viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path fill="currentColor" d="M12 1.8l3.1 6.3 7 .9-5.1 5 1.2 7-6.2-3.3-6.2 3.3 1.2-7-5.1-5 7-.9z"/></svg></button>
+              <button type="button" class="rating-star" data-rating="5" aria-label="5 stars" aria-pressed="false"><svg viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path fill="currentColor" d="M12 1.8l3.1 6.3 7 .9-5.1 5 1.2 7-6.2-3.3-6.2 3.3 1.2-7-5.1-5 7-.9z"/></svg></button>
           </div>
           <p id="feedback-status" class="feedback-status" role="status" aria-live="polite" hidden></p>
           <form id="feedback-form" hidden>
@@ -400,7 +400,7 @@
   async function loadExperimentalCases(){
     try {
       const items = await fetchJSON(API('/api/experimental_mysteries'));
-      renderExperimentalCases(items.filter(m => ['ex-001', 'ex-002', 'ex-003', 'ex-004', 'ex-005', 'ex-006', 'ex-007'].includes(m.id)));
+      renderExperimentalCases(items.filter(m => ['ex-001', 'ex-002', 'ex-004', 'ex-005', 'ex-006', 'ex-007'].includes(m.id)));
     } catch {
       // The original case library remains usable if extra cases are unavailable.
       renderExperimentalCases([]);

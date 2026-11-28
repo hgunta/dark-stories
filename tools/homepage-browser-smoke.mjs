@@ -32,7 +32,10 @@ await page.route('**/api/playtest/delete', route => {
 try {
   await page.goto(base,{waitUntil:'domcontentloaded'});
   await page.locator('#start-game:not([disabled])').waitFor();
-  if (!(await page.locator('#review-summary').isVisible()) || !(await page.locator('#review-summary').textContent()).includes('Chats saved for moderator review')) throw Error('Homepage must disclose default review before playing');
+  if (!(await page.locator('footer #review-summary').isVisible()) || (await page.locator('#review-summary').textContent()).trim()!=='Privacy') throw Error('Expected a discreet footer privacy link');
+  await page.locator('#review-summary').click();
+  if (!(await page.locator('#review-notice p').isVisible()) || !(await page.locator('#review-notice p').textContent()).includes('saved by default')) throw Error('Footer must disclose default review');
+  await page.locator('#review-summary').click();
   const title=await page.title();
   if(!title.includes('Crack the Case'))throw Error('Incorrect browser title: '+title);
   // Landing should have one browse action, one start action, no extra pitch.
@@ -65,13 +68,16 @@ try {
   await page.locator('#browse-cases').click();
   if (!(await page.locator('#library-section').isVisible()))
     throw Error('Browse cases must open the library');
-  await page.waitForFunction(() => document.querySelectorAll('#case-grid .case-tile').length === 9);
+  await page.waitForFunction(() => document.querySelectorAll('#case-grid .case-tile').length === 8);
   const cards=await page.locator('#case-grid .case-tile').allTextContents();
-  if (cards.length!==9 || cards.some(text=>/experimental|unreviewed/i.test(text)))
-    throw Error('Expected nine equally presented cases with no experimental labels: '+JSON.stringify(cards));
-  if (!(await page.locator('#case-count').textContent()).includes('9 cases'))
-    throw Error('Unified library count should include all nine mysteries');
-  if (!cards.some(text=>text.includes('CASE 004')) || !cards.some(text=>text.includes('CASE 005')))
+  if(cards.some(text=>text.includes('The Rehearsal Note'))) throw Error('Retired case is still listed');
+  const retired=await page.request.post(new URL('/api/create_room',base).href,{data:{mystery_id:'ex-002'}});
+  if(retired.status()!==404) throw Error('Retired case must not open directly');
+  if (cards.length!==8 || cards.some(text=>/experimental|unreviewed/i.test(text)))
+    throw Error('Expected eight equally presented cases with no experimental labels: '+JSON.stringify(cards));
+  if (!(await page.locator('#case-count').textContent()).includes('8 cases'))
+    throw Error('Unified library count should include all eight mysteries');
+  if (!cards.some(text=>text.includes('CASE 004')) || !cards.some(text=>text.includes('CASE 007')))
     throw Error('Additional cases should use normal case numbers');
   const extraCard=page.locator('#case-grid .case-tile').filter({hasText:'CASE 004'});
   const extraTitle=(await extraCard.locator('.case-title').textContent()).trim();
@@ -125,7 +131,7 @@ try {
   if(requests.at(-1).transcript_capture!=='off')
     throw Error('Opt-out must survive new games');
   if(jsErrors.length)throw Error('Browser JavaScript errors: '+jsErrors.join(' | '));
-  console.log(JSON.stringify({brand,first,firstNumber,second,secondNumber,gameName,singleBrowse:true,nineUnifiedCases:true,defaultReviewOn:true,deleteAndOptOut:true,jsErrors}));
+  console.log(JSON.stringify({brand,first,firstNumber,second,secondNumber,gameName,singleBrowse:true,eightUnifiedCases:true,defaultReviewOn:true,deleteAndOptOut:true,jsErrors}));
   console.log('HOMEPAGE MINIMAL UX SMOKE PASSED');
 }catch(e){
   console.log('PAGE_ERRORS:',JSON.stringify(jsErrors));

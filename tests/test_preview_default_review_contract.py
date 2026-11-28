@@ -6,7 +6,9 @@ def read(path):
 
 def test_no_automatic_permission_sheet_and_notice_present():
     html = read("frontend/index.html")
-    assert "Game chats are saved by default for human moderator review" in html
+    assert "are saved by default for human moderator review" in html
+    assert '<footer class="landing-privacy-footer"' in html
+    assert '<summary id="review-summary">Privacy</summary>' in html
     assert "maybeOfferSharingSheet()" not in html
     assert "localStorage.getItem(SHARING_PROMPT_KEY) === \"declined\"" in html
     assert 'transcript_capture:(REVIEW_NOTICE_PRESENTED && reviewDefaultEnabled())?"default_notice_v1":"off"' in html
@@ -32,3 +34,9 @@ def test_default_review_is_not_marked_explicit_consent():
     assert "playtest_store.disable_transcript(sid)" in app
     assert "redact(text) if consent_on else" in store
     assert "30 days" in store
+
+def test_rehearsal_note_is_retired():
+    game = read("backend/game.py")
+    html = read("frontend/index.html")
+    assert '"ex-002"' not in game.split("EXPERIMENTAL_IDS = ", 1)[1].split("\n", 1)[0]
+    assert "'ex-002'" not in html.split("renderExperimentalCases(items.filter", 1)[1].split("\n", 1)[0]

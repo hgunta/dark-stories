@@ -16,7 +16,7 @@
       document.documentElement.dataset.fontCompare = allowed.includes(choice) ? choice : 'jersey15';
     })();
   </script>
-  <link rel="stylesheet" href="/static/case-stamp.css?v=clean-premise-20261128" />
+  <link rel="stylesheet" href="/static/case-stamp.css?v=footer-privacy-20261128" />
 </head>
 <body>
   <header class="site-header">
@@ -44,7 +44,6 @@
       <p id="landing-status" role="status" aria-live="polite" class="landing-status"></p>
       <div class="landing-or" aria-hidden="true"><span>OR</span></div>
       <button type="button" class="home-secondary" id="browse-cases">Browse all cases</button>
-      <details id="review-notice" class="review-notice review-settings" hidden><summary id="review-summary">Privacy &amp; chat review</summary><p>Game chats are saved by default for human moderator review, with common contact details redacted. Avoid personal details. You can turn review off or delete saved chats. <button id="review-preference" type="button">Turn off chat review</button> · <button id="review-delete-saved" type="button">Delete saved chats</button><span id="review-settings-status" role="status"></span></p></details>
       <section id="library-section" class="library-section" hidden aria-label="Explore the Mystery Library">
         <div class="library-heading"><h2>Case files</h2><span id="case-count"></span></div>
         <div id="case-grid" class="case-grid case-file-stack" aria-label="Choose a case file"></div>
@@ -58,6 +57,9 @@
           <option value="">Loading…</option>
         </select>
       </section>
+      <footer class="landing-privacy-footer" aria-label="Site privacy">
+        <details id="review-notice" class="review-notice review-settings" hidden><summary id="review-summary">Privacy</summary><p>Game chats started from this homepage are saved by default for human moderator review, with common contact details redacted. Avoid personal details. Default-review chats are not included in AI-training exports. You can turn review off or delete saved chats from this browser. <button id="review-preference" type="button">Turn off chat review</button> · <button id="review-delete-saved" type="button">Delete saved chats</button><span id="review-settings-status" role="status"></span></p></details>
+      </footer>
     </section>
 
     <section id="game-view" class="view" hidden aria-label="Play mystery">
@@ -182,7 +184,7 @@
   function refreshReviewNotice(){
     el("review-notice").hidden=!PLAYTEST_STORAGE_READY;
     const enabled=reviewDefaultEnabled();
-    el("review-summary").textContent=enabled?"Chats saved for moderator review · Privacy":"Chat review off · Privacy";
+    el("review-summary").textContent="Privacy";
     el("review-preference").textContent=enabled?"Turn off chat review":"Turn on chat review";
   }
   function setReviewPreference(on){ REVIEW_OPTED_OUT=!on; try { localStorage.setItem(SHARING_PROMPT_KEY,on?"default_review":"declined"); } catch {} refreshReviewNotice(); }
@@ -421,7 +423,7 @@
   async function loadExperimentalCases(){
     try {
       const items = await fetchJSON(API('/api/experimental_mysteries?include_premise=true'));
-      renderExperimentalCases(items.filter(m => ['ex-001', 'ex-002', 'ex-004', 'ex-005', 'ex-006', 'ex-007'].includes(m.id)));
+      renderExperimentalCases(items.filter(m => ['ex-001', 'ex-004', 'ex-005', 'ex-006', 'ex-007'].includes(m.id)));
     } catch {
       // The original case library remains usable if extra cases are unavailable.
       renderExperimentalCases([]);

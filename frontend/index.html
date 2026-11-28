@@ -58,7 +58,7 @@
         </select>
       </section>
       <footer class="landing-privacy-footer" aria-label="Site privacy">
-        <details id="review-notice" class="review-notice review-settings" hidden><summary id="review-summary">Privacy</summary><p>Game chats started from this homepage are saved by default for human moderator review, with common contact details redacted. Avoid personal details. Default-review chats are not included in AI-training exports. You can turn review off or delete saved chats from this browser. <button id="review-preference" type="button">Turn off chat review</button> · <button id="review-delete-saved" type="button">Delete saved chats</button><span id="review-settings-status" role="status"></span></p></details>
+        <details id="review-notice" class="review-notice review-settings" hidden><summary id="review-summary">Privacy</summary><p>We save game chats started here by default to help improve the moderator. People may review these chats, but they are not included in our AI-training exports. Please avoid sharing personal information.</p><p><strong id="review-state">Save my chats: On</strong> · <button id="review-preference" type="button">Turn off</button> · <button id="review-delete-saved" type="button">Delete saved chats</button><span id="review-settings-status" role="status"></span></p><p>Deleting saved chats from this browser also turns off future chat saving.</p></details>
       </footer>
     </section>
 
@@ -185,7 +185,9 @@
     el("review-notice").hidden=!PLAYTEST_STORAGE_READY;
     const enabled=reviewDefaultEnabled();
     el("review-summary").textContent="Privacy";
-    el("review-preference").textContent=enabled?"Turn off chat review":"Turn on chat review";
+    el("review-state").textContent=enabled?"Save my chats: On":"Save my chats: Off";
+    el("review-preference").textContent=enabled?"Turn off":"Turn on";
+    el("review-preference").setAttribute("aria-label",enabled?"Turn off chat saving":"Turn on chat saving");
   }
   function setReviewPreference(on){ REVIEW_OPTED_OUT=!on; try { localStorage.setItem(SHARING_PROMPT_KEY,on?"default_review":"declined"); } catch {} refreshReviewNotice(); }
   const CASE_OPENING_QUESTIONS = {
@@ -1164,6 +1166,7 @@
   el('review-preference').addEventListener('click', async () => {
     const on=!reviewDefaultEnabled(); setReviewPreference(on);
     if(!on && TRANSCRIPT_DELETE_TOKEN){ el('playtest-opt-in').checked=false; await togglePlaytestConsent(); }
+    el('review-settings-status').textContent=on?' Future game chats will be saved.':' Future game chats will not be saved.';
   });
   el('review-delete-saved').addEventListener('click', async () => {
     setReviewPreference(false);
@@ -1175,7 +1178,7 @@
       catch { failed++; }
     }
     el('playtest-opt-in').checked=!!TRANSCRIPT_DELETE_TOKEN;
-    status.textContent=failed?' Some chats could not be deleted. Please retry.':' Saved chats deleted; future chat review is off.';
+    status.textContent=failed?' Some chats could not be deleted. Please retry.':' Saved chats deleted; future chat saving is off.';
   });
 
   // Mobile keyboards can shrink AND pan the visual viewport without resizing

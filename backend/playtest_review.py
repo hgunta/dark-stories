@@ -35,6 +35,20 @@ class ReviewStore:
                 REFERENCES ds_playtest_transcript(session_id,ordinal)
                 ON DELETE CASCADE
             )""")
+            db.execute("""CREATE TABLE IF NOT EXISTS ds_playtest_default_review_labels (
+              session_id UUID NOT NULL,
+              ordinal INTEGER NOT NULL,
+              correct_label TEXT NOT NULL,
+              reason_code TEXT NOT NULL,
+              reviewed_at TIMESTAMPTZ NOT NULL DEFAULT now(),
+              PRIMARY KEY(session_id,ordinal),
+              FOREIGN KEY(session_id,ordinal)
+                REFERENCES ds_playtest_default_transcript(session_id,ordinal)
+                ON DELETE CASCADE
+            )""")
+            db.execute("""CREATE OR REPLACE VIEW ds_playtest_review_annotations_v1 AS
+              SELECT session_id,ordinal,correct_label,reason_code,reviewed_at FROM ds_playtest_review_labels
+              UNION ALL SELECT session_id,ordinal,correct_label,reason_code,reviewed_at FROM ds_playtest_default_review_labels""")
             db.execute("""CREATE INDEX IF NOT EXISTS ds_playtest_review_time
                 ON ds_playtest_review_labels(reviewed_at)""")
 
@@ -48,11 +62,11 @@ class ReviewStore:
                 FROM ds_playtest_sessions""").fetchone()
             shared=db.execute("""SELECT count(DISTINCT s.session_id)
                 FROM ds_playtest_sessions s
-                JOIN ds_playtest_consent c USING(session_id)
+                JOIN ds_playtest_review_capture_v1 c USING(session_id)
                 WHERE NOT s.transcript_disabled
-                  AND EXISTS (SELECT 1 FROM ds_playtest_transcript t
+                  AND EXISTS (SELECT 1 FROM ds_playtest_review_turns_v1 t
                               WHERE t.session_id=s.session_id)""").fetchone()[0]
-            flagged=db.execute("""SELECT count(*) FROM ds_playtest_review_labels""").fetchone()[0]
+            flagged=db.execute("""SELECT count(*) FROM ds_playtest_review_annotations_v1""").fetchone()[0]
         total,solved,rated,average=row
         return {"sessions":total,"solved":solved,"rated":rated,
                 "average_rating":float(average) if average is not None else None,
@@ -79,12 +93,13 @@ class ReviewStore:
             rows=db.execute("""SELECT s.session_id::text,s.case_id,s.revision,
                     s.created_at,s.ended_at,s.outcome,s.question_count,
                     s.hint_count,s.rating,s.issue,
-                    (SELECT count(*) FROM ds_playtest_transcript t WHERE t.session_id=s.session_id),
-                    (SELECT count(*) FROM ds_playtest_review_labels r WHERE r.session_id=s.session_id)
+                    (SELECT count(*) FROM ds_playtest_review_turns_v1 t WHERE t.session_id=s.session_id),
+                    (SELECT count(*) FROM ds_playtest_review_annotations_v1 r WHERE r.session_id=s.session_id),
+                    c.capture_basis
                 FROM ds_playtest_sessions s
-                JOIN ds_playtest_consent c USING(session_id)
+                JOIN ds_playtest_review_capture_v1 c USING(session_id)
                 WHERE NOT s.transcript_disabled
-                  AND EXISTS (SELECT 1 FROM ds_playtest_transcript t
+                  AND EXISTS (SELECT 1 FROM ds_playtest_review_turns_v1 t
                               WHERE t.session_id=s.session_id)
                 ORDER BY s.created_at DESC
                 LIMIT %s""",(limit,)).fetchall()
@@ -92,27 +107,27 @@ class ReviewStore:
                  "started_at":r[3].isoformat(),"finished_at":r[4].isoformat() if r[4] else None,
                  "outcome":r[5],"question_count":r[6],"hint_count":r[7],
                  "rating":r[8],"issue":r[9],"turn_count":r[10],
-                 "reviewed_turns":r[11]} for r in rows]
+                 "reviewed_turns":r[11], "capture_basis":r[12]} for r in rows]
 
     def transcript(self, session_id):
         sid=_uuid(session_id)
         self.initialize()
         with self.store._connect() as db:
-            session=db.execute("""SELECT s.case_id,s.revision,s.outcome,s.rating,s.issue
+            session=db.execute("""SELECT s.case_id,s.revision,s.outcome,s.rating,s.issue,c.capture_basis
                 FROM ds_playtest_sessions s
-                JOIN ds_playtest_consent c USING(session_id)
+                JOIN ds_playtest_review_capture_v1 c USING(session_id)
                 WHERE s.session_id=%s AND NOT s.transcript_disabled""",(sid,)).fetchone()
             if not session:
                 return None
             rows=db.execute("""SELECT t.ordinal,t.kind,t.recorded_at,t.player_text,
                     t.moderator_label,t.moderator_text,
                     r.correct_label,r.reason_code
-                FROM ds_playtest_transcript t
-                LEFT JOIN ds_playtest_review_labels r
+                FROM ds_playtest_review_turns_v1 t
+                LEFT JOIN ds_playtest_review_annotations_v1 r
                    ON t.session_id=r.session_id AND t.ordinal=r.ordinal
                 WHERE t.session_id=%s ORDER BY t.ordinal LIMIT 200""",(sid,)).fetchall()
         return {"session_id":sid,"case_id":session[0],"revision":session[1],
-                "outcome":session[2],"rating":session[3],"issue":session[4],
+                "outcome":session[2],"rating":session[3],"issue":session[4],"capture_basis":session[5],
                 "turns":[{"ordinal":x[0],"kind":x[1],"recorded_at":x[2].isoformat(),
                           "player_text":x[3],"moderator_label":x[4],
                           "moderator_text":x[5],"correct_label":x[6],
@@ -126,8 +141,15 @@ class ReviewStore:
             raise ValueError("invalid reviewer label")
         self.initialize()
         with self.store._connect() as db:
-            row=db.execute("""SELECT t.kind FROM ds_playtest_transcript t
-                JOIN ds_playtest_consent c USING(session_id)
+            basis=db.execute("SELECT capture_basis FROM ds_playtest_review_capture_v1 WHERE session_id=%s",(sid,)).fetchone()
+            if not basis:
+                return False
+            default_review=basis[0]=="default_notice_v1"
+            transcript="ds_playtest_default_transcript" if default_review else "ds_playtest_transcript"
+            capture="ds_playtest_default_capture" if default_review else "ds_playtest_consent"
+            labels="ds_playtest_default_review_labels" if default_review else "ds_playtest_review_labels"
+            row=db.execute(f"""SELECT t.kind FROM {transcript} t
+                JOIN {capture} c USING(session_id)
                 JOIN ds_playtest_sessions s USING(session_id)
                 WHERE t.session_id=%s AND t.ordinal=%s
                   AND NOT s.transcript_disabled FOR UPDATE OF t""",(sid,ordinal)).fetchone()
@@ -135,7 +157,7 @@ class ReviewStore:
                 return False
             if row[0] not in {"question","private_guess"}:
                 raise ValueError("only player questions and theories are labelable")
-            db.execute("""INSERT INTO ds_playtest_review_labels
+            db.execute(f"""INSERT INTO {labels}
                 (session_id,ordinal,correct_label,reason_code)
                 VALUES (%s,%s,%s,%s)
                 ON CONFLICT (session_id,ordinal) DO UPDATE SET
@@ -158,6 +180,8 @@ class ReviewStore:
                 JOIN ds_playtest_sessions s ON s.session_id=t.session_id
                 WHERE NOT s.transcript_disabled
                 ORDER BY r.reviewed_at DESC LIMIT %s""",(limit,)).fetchall()
+        # Legacy explicit-consent tables only; default review uses different
+        # capture, turn and label tables even when older dashboard code runs.
         # Session and consent IDs are deliberately excluded from exports.
         return [{"case_id":r[0],"case_revision":r[1],"ordinal":r[2],
                  "kind":r[3],"player_text_redacted":r[4],

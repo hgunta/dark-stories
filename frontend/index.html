@@ -16,7 +16,7 @@
       document.documentElement.dataset.fontCompare = allowed.includes(choice) ? choice : 'jersey15';
     })();
   </script>
-  <link rel="stylesheet" href="/static/case-stamp.css?v=sharing-type-20261128" />
+  <link rel="stylesheet" href="/static/case-stamp.css?v=default-review-notice-20261128" />
 </head>
 <body>
   <header class="site-header">
@@ -42,6 +42,7 @@
         <button type="button" class="pixel-button" id="start-game" disabled>Open case</button>
       </div>
       <p id="landing-status" role="status" aria-live="polite" class="landing-status"></p>
+      <p id="review-notice" class="review-notice" hidden>Game chats are saved by default for human moderator review, with common contact details redacted. Avoid personal details. You can turn review off or delete saved chats. <button id="review-preference" type="button">Turn off chat review</button> · <button id="review-delete-saved" type="button">Delete saved chats</button><span id="review-settings-status" role="status"></span></p>
       <div class="landing-or" aria-hidden="true"><span>OR</span></div>
       <button type="button" class="home-secondary" id="browse-cases">Browse all cases</button>
       <section id="library-section" class="library-section" hidden aria-label="Explore the Mystery Library">
@@ -79,6 +80,7 @@
           <div id="case-brief" class="case-brief">
             <div id="premise" aria-label="Mystery premise"></div>
             <p id="case-opening-question" class="case-opening-question"></p>
+            <p id="case-review-notice" class="review-notice" hidden></p>
             <button type="button" id="case-privacy" class="case-privacy-link" hidden>Chat sharing</button>
           </div>
         </div>
@@ -165,6 +167,29 @@
   let CHAT_SHARE_ELIGIBLE = false;
   let SHARING_PROMPT_SEEN_THIS_SESSION = false;
   const SHARING_PROMPT_KEY = "crack-the-case:sharing-prompt-v1";
+  const REVIEW_RECEIPTS_KEY = "crack-the-case:review-receipts-v1";
+  let REVIEW_OPTED_OUT = false;
+  function reviewDefaultEnabled(){
+    if (REVIEW_OPTED_OUT || !PLAYTEST_STORAGE_READY) return false;
+    try {
+      if (localStorage.getItem(SHARING_PROMPT_KEY) === "declined") return false;
+      localStorage.setItem(REVIEW_RECEIPTS_KEY, localStorage.getItem(REVIEW_RECEIPTS_KEY) || "[]");
+      return true;
+    } catch { return false; }
+  }
+  function reviewReceipts(){ try { const v=JSON.parse(localStorage.getItem(REVIEW_RECEIPTS_KEY)||"[]"); return Array.isArray(v)?v.filter(x=>typeof x==="string"):[]; } catch { return []; } }
+  function rememberReviewReceipt(token){ localStorage.setItem(REVIEW_RECEIPTS_KEY,JSON.stringify([...new Set([...reviewReceipts(),token])])); }
+  function forgetReviewReceipt(token){ try { localStorage.setItem(REVIEW_RECEIPTS_KEY,JSON.stringify(reviewReceipts().filter(t=>t!==token))); } catch {} }
+  function refreshReviewNotice(){
+    el("review-notice").hidden=!PLAYTEST_STORAGE_READY;
+    el("review-preference").textContent=reviewDefaultEnabled()?"Turn off chat review":"Turn on chat review";
+  }
+  function setReviewPreference(on){ REVIEW_OPTED_OUT=!on; try { localStorage.setItem(SHARING_PROMPT_KEY,on?"default_review":"declined"); } catch {} refreshReviewNotice(); }
+  function showCaseReviewNotice(){
+    el("case-review-notice").hidden=!CHAT_SHARE_ELIGIBLE;
+    el("case-review-notice").textContent=TRANSCRIPT_DELETE_TOKEN?"Chat saved for human moderator review; avoid personal details. You can stop sharing and delete it.":"Chat review is off for this case.";
+    el("case-privacy").textContent=TRANSCRIPT_DELETE_TOKEN?"Stop sharing & delete":"Chat sharing";
+  }
   const CASE_OPENING_QUESTIONS = {
     'ms-001': 'What happened to this couple?',
     'ms-002': 'Why does the rain change his elevator ride?',
@@ -186,6 +211,7 @@
       PLAYTEST_STORAGE_READY=false;
       PLAYTEST_ALL_CASES_READY=false;
     }
+    refreshReviewNotice();
 
   }
 
@@ -201,6 +227,7 @@
     el('playtest-opt-in').disabled = false;
     el('playtest-share-status').textContent = '';
     TRANSCRIPT_DELETE_TOKEN = null;
+    showCaseReviewNotice();
     el('feedback-form').hidden = true;
   }
 
@@ -242,11 +269,13 @@
     } else {
       if (TRANSCRIPT_DELETE_TOKEN) {
         try {
-          await deleteTranscript(TRANSCRIPT_DELETE_TOKEN);
+          const receipt=TRANSCRIPT_DELETE_TOKEN;
+          await deleteTranscript(receipt);
+          forgetReviewReceipt(receipt);
           if (ROOM_ID!==currentRoom) return;
           status.textContent='Shared messages deleted and sharing disabled.';
           TRANSCRIPT_DELETE_TOKEN=null;
-          el('case-privacy').textContent = 'Chat sharing';
+          showCaseReviewNotice();
         } catch {
           if (ROOM_ID!==currentRoom) return;
           el('playtest-opt-in').checked=true;
@@ -615,7 +644,7 @@
       data = await fetchJSON(API('/api/create_room'), {
         method:'POST',
         headers:{'Content-Type':'application/json'},
-        body: JSON.stringify({mystery_id})
+        body: JSON.stringify({mystery_id, transcript_capture:reviewDefaultEnabled()?"default_notice_v1":"off"})
       });
     } catch (error){
       showRequestError(error, 'start the game');
@@ -639,6 +668,19 @@
     showCasePremise(data.premise);
     el('case-result-share').hidden = true;
     resetPlaytestConsent(CURRENT_MYSTERY);
+    if (data.playtest_deletion_token) {
+      TRANSCRIPT_DELETE_TOKEN=data.playtest_deletion_token;
+      try { rememberReviewReceipt(TRANSCRIPT_DELETE_TOKEN); }
+      catch {
+        // No chat has been sent yet. If deletion is unavailable, abandon this
+        // empty room and open a new one with capture explicitly disabled.
+        setReviewPreference(false);
+        try { await deleteTranscript(TRANSCRIPT_DELETE_TOKEN); TRANSCRIPT_DELETE_TOKEN=null; }
+        catch { return createRoom(mystery_id); }
+      }
+      el("playtest-opt-in").checked=!!TRANSCRIPT_DELETE_TOKEN;
+      showCaseReviewNotice();
+    }
     updateCaseHeading();
     showView('game');
     LIBRARY_CASE_ID = mystery_id;
@@ -691,7 +733,6 @@
     SOLUTION_MODE = false;
     QUESTIONS_ASKED += 1;
     addMsg('bot', data.reply);
-    if (QUESTIONS_ASKED === 1 && !data.solved) maybeOfferSharingSheet();
     if (data.solved) {
       setChatEnabled(false);
       document.getElementById('share').style.display = 'inline-block';
@@ -1100,9 +1141,6 @@
     el('share-sheet-overlay').hidden = false;
     el('share-sheet-no').focus();
   }
-  function maybeOfferSharingSheet() {
-    if (!sharingPromptHasBeenSeen() && CHAT_SHARE_ELIGIBLE) openSharingSheet();
-  }
   function declineSharingSheet() {
     markSharingPromptSeen('declined');
     closeSharingSheet();
@@ -1131,9 +1169,26 @@
       el('share-sheet-no').disabled = false;
     }
   });
+  el('review-preference').addEventListener('click', async () => {
+    const on=!reviewDefaultEnabled(); setReviewPreference(on);
+    if(!on && TRANSCRIPT_DELETE_TOKEN){ el('playtest-opt-in').checked=false; await togglePlaytestConsent(); }
+  });
+  el('review-delete-saved').addEventListener('click', async () => {
+    setReviewPreference(false);
+    const status=el('review-settings-status');
+    const receipts=[...new Set([...reviewReceipts(),...(TRANSCRIPT_DELETE_TOKEN?[TRANSCRIPT_DELETE_TOKEN]:[])])];
+    let failed=0;
+    for(const token of receipts){
+      try { await deleteTranscript(token); forgetReviewReceipt(token); if(TRANSCRIPT_DELETE_TOKEN===token) TRANSCRIPT_DELETE_TOKEN=null; }
+      catch { failed++; }
+    }
+    el('playtest-opt-in').checked=!!TRANSCRIPT_DELETE_TOKEN; showCaseReviewNotice();
+    status.textContent=failed?' Some chats could not be deleted. Please retry.':' Saved chats deleted; future chat review is off.';
+  });
   el('case-privacy').addEventListener('click', async () => {
     if (TRANSCRIPT_DELETE_TOKEN) {
       if (!confirm('Stop sharing this case? Shared messages will also be deleted.')) return;
+      setReviewPreference(false);
       el('playtest-opt-in').checked = false;
       await togglePlaytestConsent();
     } else openSharingSheet();

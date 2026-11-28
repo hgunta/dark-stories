@@ -82,9 +82,10 @@ def _playtest_record(room, kind, player_text, label, moderator_text=""):
         room["playtest_ordinal"] = room.get("playtest_ordinal",0)+1
         ordinal = room["playtest_ordinal"]
         opted = room.get("playtest_consented",False) and not room.get("playtest_multiplayer",False)
+        extra = {"default_review": True} if room.get("playtest_default_review") else {}
     try:
         playtest_store.record(sid,ordinal,kind,player_text,label,
-                              consent_on=opted,moderator_text=moderator_text)
+                              consent_on=opted,moderator_text=moderator_text,**extra)
     except Exception:
         # Collection may not change gameplay or leak user input into logs.
         pass
@@ -183,6 +184,9 @@ def find_room(room_id=None, room_code=None, *, touch=True):
 
 class CreateRoomReq(BaseModel):
     mystery_id: str = "ms-001"
+    # Old clients and direct API callers remain capture-off by default.
+    # The preview browser explicitly selects the versioned notice flow.
+    transcript_capture: Literal["off", "default_notice_v1"] = "off"
 
 class RoomResp(BaseModel):
     room_id: str         # internal id (unchanged)
@@ -191,6 +195,7 @@ class RoomResp(BaseModel):
     title: str
     # Returned only to the original experimental-room creator.
     playtest_consent_key: str | None = None
+    playtest_deletion_token: str | None = None
 
 class MsgReq(BaseModel):
     # Accept either room_id OR room_code (clients can use whichever they have)
@@ -440,9 +445,20 @@ def create_room(req: CreateRoomReq):
                     m["mystery_id"],os.getenv("RENDER_GIT_COMMIT","preview-unknown")[:40])
             except Exception:
                 pass
+    deletion_token = None
+    if (req.transcript_capture == "default_notice_v1" and room.get("playtest_session")
+            and playtest_store is not None):
+        try:
+            deletion_token = playtest_store.consent(room["playtest_session"], capture_basis="default_notice_v1")
+            room["playtest_default_review"] = True
+            room["playtest_consented"] = True  # legacy internal capture flag, not evidence of consent
+        except Exception:
+            # Capture fails closed; a storage failure never prevents play.
+            pass
     analytics_recorder.start(ROOMS[rid], analytics_mode())
     return RoomResp(room_id=rid, room_code=code, premise=m["premise_public"], title=m["title"],
-                    playtest_consent_key=room.get("playtest_consent_key"))
+                    playtest_consent_key=room.get("playtest_consent_key"),
+                    playtest_deletion_token=deletion_token)
 
 @app.get("/api/join/{room_code}", response_model=JoinResp)
 def join(room_code: str):

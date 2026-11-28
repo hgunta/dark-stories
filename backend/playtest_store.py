@@ -30,8 +30,8 @@ def redact(value):
 class PlaytestStore:
     """One session contains ONLY case/version + bounded event counts by default.
 
-    Transcript rows are written only when the same session has opted in and
-    has not been disabled after a multiplayer join or revocation.
+    Transcript rows require a capture authorization row (explicit opt-in or
+    notified default review) and stop after a multiplayer join or revocation.
     """
     def __init__(self, dsn):
         if not isinstance(dsn, str) or not dsn.startswith(("postgresql://","postgres://")):
@@ -84,6 +84,29 @@ class PlaytestStore:
                     ADD COLUMN IF NOT EXISTS moderator_text TEXT NOT NULL DEFAULT ''""")
                 db.execute("""ALTER TABLE ds_playtest_sessions
                     ADD COLUMN IF NOT EXISTS feedback_note TEXT NOT NULL DEFAULT ''""")
+                # Default review is physically separated from every legacy export table.
+                db.execute("""CREATE TABLE IF NOT EXISTS ds_playtest_default_capture (
+                    session_id UUID PRIMARY KEY REFERENCES ds_playtest_sessions(session_id) ON DELETE CASCADE,
+                    token_digest CHAR(64) NOT NULL UNIQUE,
+                    consented_at TIMESTAMPTZ NOT NULL DEFAULT now()
+                )""")
+                db.execute("""CREATE TABLE IF NOT EXISTS ds_playtest_default_transcript (
+                    session_id UUID NOT NULL REFERENCES ds_playtest_default_capture(session_id) ON DELETE CASCADE,
+                    ordinal INTEGER NOT NULL,
+                    recorded_at TIMESTAMPTZ NOT NULL DEFAULT now(),
+                    kind TEXT NOT NULL,
+                    player_text TEXT NOT NULL,
+                    moderator_label TEXT NOT NULL,
+                    moderator_text TEXT NOT NULL DEFAULT '',
+                    PRIMARY KEY(session_id, ordinal)
+                )""")
+                db.execute("""CREATE OR REPLACE VIEW ds_playtest_review_capture_v1 AS
+                    SELECT session_id, 'explicit_opt_in'::text AS capture_basis FROM ds_playtest_consent
+                    UNION ALL SELECT session_id, 'default_notice_v1'::text FROM ds_playtest_default_capture""")
+                db.execute("""CREATE OR REPLACE VIEW ds_playtest_review_turns_v1 AS
+                    SELECT session_id,ordinal,recorded_at,kind,player_text,moderator_label,moderator_text FROM ds_playtest_transcript
+                    UNION ALL SELECT session_id,ordinal,recorded_at,kind,player_text,moderator_label,moderator_text FROM ds_playtest_default_transcript""")
+                db.execute("CREATE INDEX IF NOT EXISTS ds_playtest_default_transcript_time ON ds_playtest_default_transcript(recorded_at)")
                 db.execute("CREATE INDEX IF NOT EXISTS ds_playtest_case ON ds_playtest_sessions(case_id)")
                 db.execute("CREATE INDEX IF NOT EXISTS ds_playtest_time ON ds_playtest_sessions(created_at)")
                 db.execute("CREATE INDEX IF NOT EXISTS ds_playtest_transcript_time ON ds_playtest_transcript(recorded_at)")
@@ -99,6 +122,7 @@ class PlaytestStore:
             if self._last_cleanup and now - self._last_cleanup < timedelta(hours=1):
                 return
             with self._connect() as db:
+                db.execute("DELETE FROM ds_playtest_default_transcript WHERE recorded_at < now() - interval '30 days'")
                 db.execute("DELETE FROM ds_playtest_transcript WHERE recorded_at < now() - interval '30 days'")
                 db.execute("DELETE FROM ds_playtest_sessions WHERE created_at < now() - interval '90 days'")
             self._last_cleanup = now
@@ -116,8 +140,10 @@ class PlaytestStore:
                        (sid,case_id,revision))
         return sid
 
-    def consent(self, sid):
-        """Return one-time deletion receipt, never record raw token in DB."""
+    def consent(self, sid, *, capture_basis="explicit_opt_in"):
+        """Authorize capture and issue a deletion receipt; basis is not inferred consent."""
+        if capture_basis not in {"explicit_opt_in", "default_notice_v1"}:
+            raise ValueError("invalid capture basis")
         token = secrets.token_urlsafe(32)
         digest = sha256(token.encode()).hexdigest()
         self.initialize()
@@ -125,13 +151,16 @@ class PlaytestStore:
             row=db.execute("SELECT transcript_disabled FROM ds_playtest_sessions WHERE session_id=%s FOR UPDATE",(sid,)).fetchone()
             if not row or row[0]:
                 raise ValueError("session not eligible for transcript sharing")
-            prior=db.execute("SELECT 1 FROM ds_playtest_consent WHERE session_id=%s",(sid,)).fetchone()
+            prior=db.execute("SELECT 1 FROM ds_playtest_review_capture_v1 WHERE session_id=%s",(sid,)).fetchone()
             if prior:
                 raise ValueError("session has already opted in")
-            db.execute("INSERT INTO ds_playtest_consent(session_id,token_digest) VALUES (%s,%s)",(sid,digest))
+            if capture_basis == "default_notice_v1":
+                db.execute("INSERT INTO ds_playtest_default_capture(session_id,token_digest) VALUES (%s,%s)",(sid,digest))
+            else:
+                db.execute("INSERT INTO ds_playtest_consent(session_id,token_digest) VALUES (%s,%s)",(sid,digest))
         return token
 
-    def record(self, sid, ordinal, kind, text, label, *, consent_on=False, moderator_text=""):
+    def record(self, sid, ordinal, kind, text, label, *, consent_on=False, moderator_text="", default_review=False):
         if kind not in KINDS or label not in LABELS:
             raise ValueError("unsupported playtest event")
         if not isinstance(ordinal, int) or not 1<=ordinal<=200:
@@ -145,10 +174,13 @@ class PlaytestStore:
                 db.execute("""UPDATE ds_playtest_sessions
                     SET question_count=question_count+1 WHERE session_id=%s""",(sid,))
             if consent_on:
-                db.execute("""INSERT INTO ds_playtest_transcript
+                # Names are selected solely by the trusted room flag, not user text.
+                transcript = "ds_playtest_default_transcript" if default_review else "ds_playtest_transcript"
+                capture = "ds_playtest_default_capture" if default_review else "ds_playtest_consent"
+                db.execute(f"""INSERT INTO {transcript}
                     (session_id, ordinal, kind, player_text, moderator_label, moderator_text)
                     SELECT %s,%s,%s,%s,%s,%s WHERE EXISTS (
-                      SELECT 1 FROM ds_playtest_consent c
+                      SELECT 1 FROM {capture} c
                       JOIN ds_playtest_sessions s ON s.session_id=c.session_id
                       WHERE c.session_id=%s AND NOT s.transcript_disabled
                     ) ON CONFLICT DO NOTHING""",
@@ -206,7 +238,10 @@ class PlaytestStore:
 
     def disable_transcript(self,sid):
         """After a multiplayer join: stop all capture and purge earlier text."""
+        self.initialize()
         with self._connect() as db:
+            db.execute("SELECT 1 FROM ds_playtest_sessions WHERE session_id=%s FOR UPDATE",(sid,))
+            db.execute("DELETE FROM ds_playtest_default_capture WHERE session_id=%s",(sid,))
             db.execute("DELETE FROM ds_playtest_consent WHERE session_id=%s",(sid,))
             db.execute("UPDATE ds_playtest_sessions SET transcript_disabled=TRUE WHERE session_id=%s",(sid,))
 
@@ -214,11 +249,16 @@ class PlaytestStore:
         if not isinstance(token,str) or not 20<=len(token)<=150:
             return False
         digest=sha256(token.encode()).hexdigest()
+        self.initialize()
         with self._connect() as db:
-            row=db.execute("""DELETE FROM ds_playtest_consent
-                WHERE token_digest=%s RETURNING session_id""",(digest,)).fetchone()
+            row=db.execute("""SELECT session_id FROM ds_playtest_default_capture WHERE token_digest=%s
+                UNION ALL SELECT session_id FROM ds_playtest_consent WHERE token_digest=%s""",(digest,digest)).fetchone()
             if row:
-                db.execute("UPDATE ds_playtest_sessions SET transcript_disabled=TRUE WHERE session_id=%s",(row[0],))
+                sid=row[0]
+                db.execute("SELECT 1 FROM ds_playtest_sessions WHERE session_id=%s FOR UPDATE",(sid,))
+                db.execute("UPDATE ds_playtest_sessions SET transcript_disabled=TRUE WHERE session_id=%s",(sid,))
+                db.execute("DELETE FROM ds_playtest_default_capture WHERE session_id=%s",(sid,))
+                db.execute("DELETE FROM ds_playtest_consent WHERE session_id=%s",(sid,))
         return bool(row)
 
     def summarize(self):

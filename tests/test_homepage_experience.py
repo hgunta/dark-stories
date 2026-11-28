@@ -8,20 +8,19 @@ def test_visible_game_brand_and_crisp_folder():
     assert "<title>Crack the Case — Solve a Mystery</title>" in html
     assert ">CRACK THE CASE<" in html
     assert 'aria-label="Crack the Case home"' in html
-    folder = html.split('<svg class="pixel-folder"', 1)[1].split("</svg>",1)[0]
-    assert 'viewBox="0 0 96 72"' in folder
-    assert 'shape-rendering="crispEdges"' in folder
-    assert 'raised tab' in folder
-    assert 'D6BFA2' not in folder  # old document-and-filing-cabinet icon
+    assert 'case-tile file-folder' in html
+    assert 'case-grid case-file-stack' in html
+    assert '<svg class="pixel-folder"' not in html  # approved text-first folder stack
 
 def test_featured_case_rotates_and_start_matches_selection():
     html = (ROOT / "frontend/index.html").read_text()
     assert "sessionStorage.getItem('crack-the-case-last-featured')" in html
     assert "items.filter(item => item.id !== prior)" in html
     assert "Math.floor(Math.random() * eligible.length)" in html
-    assert "el('mystery-select').value = featured.id" in html
+    assert "FEATURED_CASE_ID = featured.id" in html
     assert "el('featured-title').textContent = featured.title" in html
-    assert "el('start-game')?.addEventListener('click', () => createRoom(el('mystery-select')?.value || CURRENT_MYSTERY))" in html
+    assert "if (FEATURED_CASE_ID) createRoom(FEATURED_CASE_ID)" in html
+    assert "const items = [...AVAILABLE_CASES, ...EXPERIMENTAL_CASES]" in html
 
 def test_opt_in_below_chat_is_one_step_and_never_preselected():
     html = (ROOT / "frontend/index.html").read_text()

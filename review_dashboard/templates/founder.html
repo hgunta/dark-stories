@@ -1,0 +1,21 @@
+{% extends "base.html" %}
+{% block title %}Founder HQ | Crack the Case{% endblock %}
+{% block content %}
+<div class="hq-heading"><div><span class="eyebrow">PRIVATE MISSION CONTROL</span><h1>Founder <em>HQ.</em></h1><p class="muted">Your team, tasks and decisions in one place.</p></div><a class="external-link" href="/founder">Refresh data</a></div>
+<p class="hq-note">Fetched {{data.observed}} · Latest available GitHub metadata, not real-time streaming. Counts are bounded samples.</p>
+{% if data.gaps %}<div class="alert error" role="status">Unavailable sources: {{data.gaps|join(', ')}}. Missing data does not mean zero activity.</div>{% endif %}
+<div class="hq-grid">
+<div class="hq-kpi"><span>Open agent tasks</span><strong>{{data.task_count}}</strong><small>Private proposed work</small></div>
+<div class="hq-kpi"><span>Other open PRs</span><strong>{{data.approval_count}}</strong><small>Review queue, not verified merge-ready</small></div>
+<div class="hq-kpi"><span>Mystery concepts</span><strong>{{data.concepts}}</strong><small>Awaiting editorial review</small></div>
+<div class="hq-kpi"><span>Actual API spend</span><strong>Unknown</strong><small>Provider usage not connected</small></div>
+</div>
+<div class="hq-columns">
+<section class="hq-panel"><h2>Agent status</h2><ul class="hq-list">{% for a in data.agents %}<li><strong>{{a.title}}</strong><small class="hq-status {{a.status}}">{{a.status|replace('_',' ')}}{% if a.time %} · {{a.time}}{% endif %}</small><a class="hq-link" href="{{a.url}}">View source ↗</a></li>{% endfor %}</ul><p class="hq-note">Latest sampled workflow result, not proof of ongoing execution. Private Actions may require additional read permission.</p></section>
+<section class="hq-panel"><h2>Activity timeline</h2><ul class="hq-list">{% for a in data.activity %}<li><a class="hq-link" href="{{a.url}}">{{a.title}}</a><small>{{a.repo}} · {{a.status}} · {{a.time or 'Time unavailable'}}</small></li>{% else %}<li class="muted">No recent activity available in the sample.</li>{% endfor %}</ul></section>
+<section class="hq-panel"><h2>Task queue</h2><ul class="hq-list">{% for t in data.tasks %}<li><a class="hq-link" href="{{t.url}}">{{t.priority}} · {{t.title}}</a><small>#{{t.number}} · Open proposal · {{t.time}}</small></li>{% else %}<li class="muted">No agent tasks available in the sample.</li>{% endfor %}</ul><a class="hq-link" href="https://github.com/hgunta/dark-stories-factory/issues">Full private queue ↗</a></section>
+<section class="hq-panel"><h2>Pending reviews / approvals</h2><ul class="hq-list">{% for p in data.approvals %}<li><a class="hq-link" href="{{p.url}}">{{p.title}}</a><small>{{p.repo}} #{{p.number}} · {{p.status}}</small></li>{% else %}<li class="muted">No other open PRs available in the sample.</li>{% endfor %}</ul><p class="hq-note">Review in GitHub; this page cannot merge or deploy.</p></section>
+<section class="hq-panel"><h2>Mystery pipeline</h2><ul class="hq-list"><li>Concepts awaiting review <strong>{{data.concepts}}</strong></li><li>Current full-case drafts <strong>{{data.full}}</strong></li><li>Earlier factory candidates <strong>{{data.older}}</strong></li></ul><a class="external-link" href="/">Open mystery review</a><p class="hq-note">Generation, playtesting and publication remain separate gates.</p></section>
+<section class="hq-panel"><h2>API spending</h2>{% if data.budget %}<ul class="hq-list"><li>Monthly target <strong>{{data.budget.target}}</strong></li><li>Existing estimated concept reservation <strong>{{data.budget.reserve}}</strong></li><li>New paid PM allowance <strong>{{data.budget.pm}}</strong></li></ul>{% else %}<p class="muted">Budget policy unavailable.</p>{% endif %}<p><strong>Verified actual spend: unavailable.</strong></p><p class="hq-note">Policy figures are not provider usage or a hard cap. Hosting and live gameplay are separate. No billing credential is requested or stored.</p><a class="hq-link" href="https://platform.openai.com/usage">Open provider usage ↗</a></section>
+</div>
+{% endblock %}

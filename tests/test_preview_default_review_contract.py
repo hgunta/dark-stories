@@ -9,7 +9,9 @@ def test_no_automatic_permission_sheet_and_notice_present():
     assert "Game chats are saved by default for human moderator review" in html
     assert "maybeOfferSharingSheet()" not in html
     assert "localStorage.getItem(SHARING_PROMPT_KEY) === \"declined\"" in html
-    assert 'transcript_capture:reviewDefaultEnabled()?"default_notice_v1":"off"' in html
+    assert 'transcript_capture:(REVIEW_NOTICE_PRESENTED && reviewDefaultEnabled())?"default_notice_v1":"off"' in html
+    assert 'id="case-privacy"' not in html
+    assert 'id="case-review-notice"' not in html
     assert 'id="review-delete-saved"' in html
     assert 'id="review-preference"' in html
     assert "rememberReviewReceipt(TRANSCRIPT_DELETE_TOKEN)" in html

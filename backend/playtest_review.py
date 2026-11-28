@@ -80,7 +80,8 @@ class ReviewStore:
                     s.created_at,s.ended_at,s.outcome,s.question_count,
                     s.hint_count,s.rating,s.issue,
                     (SELECT count(*) FROM ds_playtest_transcript t WHERE t.session_id=s.session_id),
-                    (SELECT count(*) FROM ds_playtest_review_labels r WHERE r.session_id=s.session_id)
+                    (SELECT count(*) FROM ds_playtest_review_labels r WHERE r.session_id=s.session_id),
+                    c.capture_basis
                 FROM ds_playtest_sessions s
                 JOIN ds_playtest_consent c USING(session_id)
                 WHERE NOT s.transcript_disabled
@@ -92,13 +93,13 @@ class ReviewStore:
                  "started_at":r[3].isoformat(),"finished_at":r[4].isoformat() if r[4] else None,
                  "outcome":r[5],"question_count":r[6],"hint_count":r[7],
                  "rating":r[8],"issue":r[9],"turn_count":r[10],
-                 "reviewed_turns":r[11]} for r in rows]
+                 "reviewed_turns":r[11], "capture_basis":r[12]} for r in rows]
 
     def transcript(self, session_id):
         sid=_uuid(session_id)
         self.initialize()
         with self.store._connect() as db:
-            session=db.execute("""SELECT s.case_id,s.revision,s.outcome,s.rating,s.issue
+            session=db.execute("""SELECT s.case_id,s.revision,s.outcome,s.rating,s.issue,c.capture_basis
                 FROM ds_playtest_sessions s
                 JOIN ds_playtest_consent c USING(session_id)
                 WHERE s.session_id=%s AND NOT s.transcript_disabled""",(sid,)).fetchone()
@@ -112,7 +113,7 @@ class ReviewStore:
                    ON t.session_id=r.session_id AND t.ordinal=r.ordinal
                 WHERE t.session_id=%s ORDER BY t.ordinal LIMIT 200""",(sid,)).fetchall()
         return {"session_id":sid,"case_id":session[0],"revision":session[1],
-                "outcome":session[2],"rating":session[3],"issue":session[4],
+                "outcome":session[2],"rating":session[3],"issue":session[4],"capture_basis":session[5],
                 "turns":[{"ordinal":x[0],"kind":x[1],"recorded_at":x[2].isoformat(),
                           "player_text":x[3],"moderator_label":x[4],
                           "moderator_text":x[5],"correct_label":x[6],
@@ -156,7 +157,7 @@ class ReviewStore:
                   ON t.session_id=r.session_id AND t.ordinal=r.ordinal
                 JOIN ds_playtest_consent c ON c.session_id=t.session_id
                 JOIN ds_playtest_sessions s ON s.session_id=t.session_id
-                WHERE NOT s.transcript_disabled
+                WHERE NOT s.transcript_disabled AND c.capture_basis = 'explicit_opt_in'
                 ORDER BY r.reviewed_at DESC LIMIT %s""",(limit,)).fetchall()
         # Session and consent IDs are deliberately excluded from exports.
         return [{"case_id":r[0],"case_revision":r[1],"ordinal":r[2],

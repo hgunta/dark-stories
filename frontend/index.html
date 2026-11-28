@@ -365,31 +365,32 @@
     }
   }
 
+  let FEATURED_CASE_ID = null;
+
   function renderCaseLibrary(items){
     AVAILABLE_CASES = items;
     renderCombinedLibrary();
-    if (items.length){
-      // Pick from the published main-case catalog only. Avoid repeating the
-      // previous featured case in the same tab when alternatives exist.
-      let prior = '';
-      try { prior = sessionStorage.getItem('crack-the-case-last-featured') || ''; } catch {}
-      const eligible = items.length > 1 ? items.filter(item => item.id !== prior) : items;
-      // Font-preview only: the same actual public story in every variant.
-      // Production retains its rotating featured-case behavior.
-      const featured = items.find(item => item.id === 'ms-002')
-        || eligible[Math.floor(Math.random() * eligible.length)];
-      try { sessionStorage.setItem('crack-the-case-last-featured', featured.id); } catch {}
-      CURRENT_MYSTERY = featured.id;
-      el('mystery-select').value = featured.id;
-      el('featured-number').textContent = displayCaseNumber(featured.id);
-      el('featured-title').textContent = featured.title;
-      el('featured-premise').textContent = featured.premise || 'Open this case to discover what happened.';
-      el('featured-difficulty').textContent = featured.difficulty || 'medium';
-      el('start-game').disabled = false;
-    } else {
+  }
+
+  function chooseFeaturedCase(){
+    const items = [...AVAILABLE_CASES, ...EXPERIMENTAL_CASES];
+    if (!items.length) {
+      FEATURED_CASE_ID = null;
       el('featured-title').textContent = 'No cases available';
       el('start-game').disabled = true;
+      return;
     }
+    let prior = '';
+    try { prior = sessionStorage.getItem('crack-the-case-last-featured') || ''; } catch {}
+    const eligible = items.length > 1 ? items.filter(item => item.id !== prior) : items;
+    const featured = eligible[Math.floor(Math.random() * eligible.length)];
+    try { sessionStorage.setItem('crack-the-case-last-featured', featured.id); } catch {}
+    FEATURED_CASE_ID = featured.id;
+    el('featured-number').textContent = displayCaseNumber(featured.id);
+    el('featured-title').textContent = featured.title;
+    el('featured-premise').textContent = featured.premise || 'Open this case to discover what happened.';
+    el('featured-difficulty').textContent = featured.difficulty || 'medium';
+    el('start-game').disabled = false;
   }
 
   function renderExperimentalCases(items) {
@@ -399,7 +400,7 @@
 
   async function loadExperimentalCases(){
     try {
-      const items = await fetchJSON(API('/api/experimental_mysteries'));
+      const items = await fetchJSON(API('/api/experimental_mysteries?include_premise=true'));
       renderExperimentalCases(items.filter(m => ['ex-001', 'ex-002', 'ex-004', 'ex-005', 'ex-006', 'ex-007'].includes(m.id)));
     } catch {
       // The original case library remains usable if extra cases are unavailable.
@@ -887,7 +888,7 @@
   el('join-room')?.addEventListener('click', () => joinRoom(el('join-code').value));
   el('room-share')?.addEventListener('click', shareRoom);
   el('case-share')?.addEventListener('click', shareLibraryCase);
-  el('start-game')?.addEventListener('click', () => createRoom(el('mystery-select')?.value || CURRENT_MYSTERY));
+  el('start-game')?.addEventListener('click', () => { if (FEATURED_CASE_ID) createRoom(FEATURED_CASE_ID); });
   // el('new-room')?.addEventListener('click', () => createRoom(CURRENT_MYSTERY));
   // Preview-only browser dictation. No auto-send; permission and processing
   // are governed by the browser speech provider, not the game backend.
@@ -1166,6 +1167,7 @@
     await loadPlaytestStatus();
     await loadMysteries();
     await loadExperimentalCases();
+    chooseFeaturedCase();
     const params = new URLSearchParams(location.search);
     const invitedCode = params.get('room');
     const caseId = params.get('case');

@@ -505,14 +505,17 @@ def api_mysteries(include_premise: bool = False):
     return items
 
 @app.get("/api/experimental_mysteries", include_in_schema=False)
-def api_experimental_mysteries():
-    # Only title/metadata: canonical solutions stay server-side in game rooms.
+def api_experimental_mysteries(include_premise: bool = False):
+    # Public premises are opt-in; canonical solutions stay server-side.
     cases = []
     for mid in sorted(EXPERIMENTAL_IDS):
         m = load_mystery(mid)
-        cases.append({"id": mid, "title": m["title"],
-                      "difficulty": m.get("metadata", {}).get("difficulty", "medium"),
-                      "tags": ["experimental"]})
+        item = {"id": mid, "title": m["title"],
+                "difficulty": m.get("metadata", {}).get("difficulty", "medium"),
+                "tags": ["experimental"]}
+        if include_premise:
+            item["premise"] = m["premise_public"]
+        cases.append(item)
     return cases
 
 def get_room_by_selector(room_id: str | None, room_code: str | None):

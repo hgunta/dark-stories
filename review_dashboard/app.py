@@ -477,3 +477,14 @@ def decide(request: Request, number: int, csrf: str = Form(...),
     except GithubFailure as exc:
         return _failure(request, str(exc))
     return RedirectResponse("/?reviewed=" + action, status_code=303)
+
+
+@app.get("/founder", response_class=HTMLResponse)
+def founder_page(request: Request):
+    user = _authorized_session(request)
+    if user is None:
+        return _login_redirect()
+    from review_dashboard.founder import snapshot
+    # Same encrypted owner-only session and private response headers as editorial.
+    data = snapshot(lambda path: _github(user["token"], path))
+    return _html(request, "founder.html", data=data, csrf=user["csrf"])

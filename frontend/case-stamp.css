@@ -2004,3 +2004,31 @@ html[data-font-compare] #game-view .chat .feedback-panel .rating-star {
   #game-view .chat .feedback-panel { --feedback-copy-size:16px; }
   #game-view .chat .feedback-panel .rating-star svg { width:30px; height:30px; }
 }
+
+
+/* Sharing dialog: match the normal conversation typography. The privacy
+   disclosure and both decisions must be equally legible on every screen. */
+html[data-font-compare] #share-sheet-overlay .share-sheet {
+  --sharing-copy-size:19px;
+  font-size:var(--sharing-copy-size);
+  line-height:1.5;
+}
+html[data-font-compare] #share-sheet-overlay .share-sheet h2 {
+  font-size:24px;
+  line-height:1.3;
+  margin-bottom:12px;
+}
+html[data-font-compare] #share-sheet-overlay .share-sheet p,
+html[data-font-compare] #share-sheet-overlay .share-sheet button {
+  font-size:var(--sharing-copy-size);
+  line-height:1.5;
+}
+html[data-font-compare] #game-view .case-privacy-link {
+  font-size:16px;
+  line-height:1.4;
+}
+@media(max-width:650px) {
+  html[data-font-compare] #share-sheet-overlay .share-sheet { --sharing-copy-size:16px; }
+  html[data-font-compare] #share-sheet-overlay .share-sheet h2 { font-size:21px; }
+  html[data-font-compare] #game-view .case-privacy-link { font-size:15px; }
+}

@@ -11,7 +11,12 @@
 <div class="hq-kpi"><span>Actual API spend</span><strong>Unknown</strong><small>Provider usage not connected</small></div>
 </div>
 <div class="hq-columns">
-<section class="hq-panel"><h2>Agent status</h2><ul class="hq-list">{% for a in data.agents %}<li><strong>{{a.title}}</strong><small class="hq-status {{a.status}}">{{a.status|replace('_',' ')}}{% if a.time %} · {{a.time}}{% endif %}</small><a class="hq-link" href="{{a.url}}">View source ↗</a></li>{% endfor %}</ul><p class="hq-note">Latest sampled workflow result, not proof of ongoing execution. Private Actions may require additional read permission.</p></section>
+<section class="hq-panel"><h2>Agent status</h2><ul class="hq-list">{% for a in data.agents %}<li>
+<strong>{{a.title}}</strong><small class="hq-status {{a.tone}}">{{a.status}}</small>
+<small>Last run: {{a.last}}</small><small>Next run: {{a.next}}</small>
+<small>Current / latest task: {{a.task}}</small><small>Blockers: {{a.blocker}}</small>
+<small>Source: {{a.source}}</small><a class="hq-link" href="{{a.url}}">View source ↗</a>
+</li>{% endfor %}</ul><p class="hq-note">Reported activity is not a live execution monitor. Late or missing reports are flagged; preview failures are not hidden by a green main test.</p></section>
 <section class="hq-panel"><h2>Activity timeline</h2><ul class="hq-list">{% for a in data.activity %}<li><a class="hq-link" href="{{a.url}}">{{a.title}}</a><small>{{a.repo}} · {{a.status}} · {{a.time or 'Time unavailable'}}</small></li>{% else %}<li class="muted">No recent activity available in the sample.</li>{% endfor %}</ul></section>
 <section class="hq-panel"><h2>Task queue</h2><ul class="hq-list">{% for t in data.tasks %}<li><a class="hq-link" href="{{t.url}}">{{t.priority}} · {{t.title}}</a><small>#{{t.number}} · Open proposal · {{t.time}}</small></li>{% else %}<li class="muted">No agent tasks available in the sample.</li>{% endfor %}</ul><a class="hq-link" href="https://github.com/hgunta/dark-stories-factory/issues">Full private queue ↗</a></section>
 <section class="hq-panel"><h2>Pending reviews / approvals</h2><ul class="hq-list">{% for p in data.approvals %}<li><a class="hq-link" href="{{p.url}}">{{p.title}}</a><small>{{p.repo}} #{{p.number}} · {{p.status}}</small></li>{% else %}<li class="muted">No other open PRs available in the sample.</li>{% endfor %}</ul><p class="hq-note">Review in GitHub; this page cannot merge or deploy.</p></section>

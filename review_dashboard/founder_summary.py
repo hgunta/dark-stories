@@ -60,9 +60,6 @@ def build(data,tasks,approvals,concepts,full,older,fp,gp,issues,qa_runs,raw_outc
     if review:
         need.append({"title":f"{len(review)} non-draft code proposal{'s' if len(review)!=1 else ''} to assess","detail":"Open for review, not verified merge-ready. Confirm scope and checks before approving.",
                      "owner":"Your decision","action":"See proposals","url":"#code-review"})
-    if completed:
-        need.append({"title":f"Close out {len(completed)} verified completed task{'s' if len(completed)!=1 else ''}","detail":"The recorded fix and regression result are available below. The issue remains open; no automatic closure.",
-                     "owner":"Housekeeping","action":"See completed work","url":"#completed"})
     checks={}
     for r in qa_runs or []:
         if not status.valid_run(r): continue
@@ -88,8 +85,9 @@ def build(data,tasks,approvals,concepts,full,older,fp,gp,issues,qa_runs,raw_outc
             work.append({"title":a["title"]+": "+a["status"],"detail":"Check the scheduled task and report connection; do not infer execution failure from missing data.","url":a["url"]})
     recent=[]
     if main: recent.append({"title":"Main regression tests: "+result(main),"detail":status.relative(main["created_at"],now)+" · repository tests, not production health","url":card(main)["url"]})
-    for t in completed:
-        recent.append({"title":t["summary"],"detail":"Verified completion · issue #"+str(t["number"])+" remains open","url":t["pr_url"]})
+    for r in sorted(done.values(),key=lambda x:status.parse(x["verified_at"]),reverse=True)[:3]:
+        if status.parse(r["verified_at"])<=now:
+            recent.append({"title":r["summary"],"detail":"Completed and verified · No action needed from you","url":f"https://github.com/{GAME}/pull/{r['pr']}"})
     for a in data["agents"]:
         if a["title"] in ("Product Manager","Mystery Studio"):
             recent.append({"title":a["title"]+": "+a["status"],"detail":a["last"]+" · workflow result; output may be skipped","url":a["url"]})

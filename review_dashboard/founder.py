@@ -6,6 +6,7 @@ import json
 import re
 import httpx
 from review_dashboard import agent_status as status
+from review_dashboard import founder_summary as summary
 
 FACTORY = "hgunta/dark-stories-factory"
 GAME = "hgunta/dark-stories"
@@ -13,6 +14,7 @@ PUBLIC_PATHS = {"pulls?state=open&per_page=100", "actions/runs?per_page=30"}
 PRIVATE_PATHS = {"pulls?state=open&per_page=100", "issues?state=open&per_page=100",
                  "actions/runs?per_page=30", "contents/control_center/agent_budget.json?ref=main"}
 PRIVATE_PATHS.update(status.REPORT_PATHS.values())
+PRIVATE_PATHS.add(summary.OUTCOME_PATH)
 MARKER = re.compile(r"^\[PM:[a-z0-9-]+:[a-z0-9-]+\] (P[0-2]) ")
 
 
@@ -142,7 +144,7 @@ def snapshot(private_get, public_reader=public_get):
         m = MARKER.match(title)
         if "pull_request" not in i and m and number(i.get("number")):
             tasks.append({"title": title[m.end():], "priority": m.group(1),
-                          "number": i["number"], "url": link(FACTORY, "issues", i["number"]),
+                          "number": i["number"], "key": title.split("]", 1)[0] + "]", "url": link(FACTORY, "issues", i["number"]),
                           "time": date(i.get("created_at"))})
     tasks.sort(key=lambda x: (x["priority"], x["number"]))
     approvals = [pr_item(FACTORY,p) for p in valid_fp if p not in concepts+full+older]
@@ -168,7 +170,7 @@ def snapshot(private_get, public_reader=public_get):
             activity.append({"title":title+": "+report["task"],"status":report["state"],
                              "url":"https://chatgpt.com/tasks","time":date(report["last_run"]),"repo":"ChatGPT report"})
     activity.sort(key=lambda x:x["time"], reverse=True)
-    return {"observed": datetime.now(timezone.utc).strftime("%Y-%m-%d %H:%M UTC"),
+    data = {"observed": status.local_time(now.isoformat(), now),
             "tasks":tasks[:20],"task_count":count(issues,len(tasks)),
             "approvals":approvals[:20],"approval_count":"Unavailable" if fp is None and gp is None else
                 (("At least " if fp is None or gp is None or len(fp or [])>=100 or len(gp or [])>=100 else "")+str(len(approvals))),
@@ -177,3 +179,5 @@ def snapshot(private_get, public_reader=public_get):
             "budget":budget(values["contents/control_center/agent_budget.json?ref=main"]),
             "gaps":[label for label,value in (("Private PRs",fp),("Private issues",issues),("Private workflow runs",fr),
                      ("Public PRs",gp),("Public workflow runs",qa_runs)) if value is None]}
+    data["overview"] = summary.build(data, tasks, approvals, concepts, full, older, fp, gp, issues, qa_runs, values[summary.OUTCOME_PATH], now)
+    return data

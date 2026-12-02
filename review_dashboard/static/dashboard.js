@@ -14,3 +14,23 @@ document.addEventListener("DOMContentLoaded", () => {
     });
   }
 });
+
+// Refresh the authenticated page only, without changing CSP or adding credentials.
+document.addEventListener("DOMContentLoaded", () => {
+  const toggle = document.getElementById("office-auto-refresh");
+  if (!toggle) return;
+  const key = "founder-office-auto-refresh";
+  try { toggle.checked = sessionStorage.getItem(key) !== "off"; } catch (_) {}
+  let last = Date.now();
+  toggle.addEventListener("change", () => {
+    last = Date.now();
+    try { sessionStorage.setItem(key, toggle.checked ? "on" : "off"); } catch (_) {}
+  });
+  const refresh = () => {
+    if (toggle.checked && document.visibilityState === "visible" && Date.now() - last >= 180000) {
+      window.location.reload();
+    }
+  };
+  window.setInterval(refresh, 15000);
+  document.addEventListener("visibilitychange", refresh);
+});

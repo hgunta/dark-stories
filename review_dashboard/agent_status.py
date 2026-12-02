@@ -95,8 +95,43 @@ def run_state(r):
     return r["conclusion"] if r["status"]=="completed" and r.get("conclusion") else r["status"]
 
 
+def presence(mode, label, note):
+    return {"mode": mode, "label": label, "note": note}
+
+
+def chat_presence(report, observed, stale, now):
+    if stale:
+        return presence("unknown", "Status unknown", "Last report is overdue.")
+    state = report["state"]
+    fresh = now - observed <= timedelta(minutes=5) and report["source"] == "agent report"
+    if state == "running":
+        return presence("working", "Working", "Agent reported an active run within five minutes.") if fresh else presence("unknown", "Status unknown", "Running report is not recent enough.")
+    if state in ("blocked", "failed"):
+        return presence("blocked", "Needs attention", "Last agent report recorded a problem.")
+    if state == "scheduled":
+        return presence("waiting", "Scheduled", "Next run is scheduled; current execution is not confirmed.")
+    return presence("waiting", "Waiting" if fresh else "Last run finished" if state == "completed" else "Last reported idle", "Last reported state, not a continuous heartbeat.")
+
+
+def workflow_presence(run, now, live=True):
+    if not run or not live:
+        return presence("unknown", "Status unknown", "No current workflow observation.")
+    state = run_state(run)
+    if state == "in_progress":
+        return presence("working", "Working", "GitHub reports an active run.")
+    if state in ("queued", "requested", "pending", "waiting"):
+        return presence("waiting", "Queued", "A run is waiting to start.")
+    if state in ("failure", "timed_out", "cancelled", "action_required", "startup_failure", "stale"):
+        return presence("blocked", "Needs attention", "Last observed workflow needs review.")
+    if now - parse(run["created_at"]) > timedelta(hours=36):
+        return presence("unknown", "Status unknown", "Latest observed run is over 36 hours old.")
+    if state in ("success", "neutral", "skipped"):
+        return presence("waiting", "Waiting", "Latest observed run ended; no active run observed in the sample.")
+    return presence("unknown", "Status unknown", "Workflow state is not conclusive.")
+
+
 def chat_agent(title, report, now):
-    base={"title":title,"url":"https://chatgpt.com/tasks","tone":"","status":"Awaiting report","last":"Not reported","next":"Not reported","task":"No report available","blocker":"Reporting source unavailable","source":"Private report"}
+    base={"title":title,"url":"https://chatgpt.com/tasks","tone":"","status":"Awaiting report","last":"Not reported","next":"Not reported","task":"No report available","blocker":"Reporting source unavailable","source":"Private report","presence":presence("unknown","Status unknown","No agent report available.")}
     if not report:
         return base
     observed=parse(report["observed_at"])
@@ -108,7 +143,7 @@ def chat_agent(title, report, now):
                 last=relative(report["last_run"],now) if report["last_run"] else "No run recorded",
                 next=local_time(report["next_run"],now),task=report["task"],
                 blocker="No fresh report; check ChatGPT task" if stale else report["blocker"],
-                source=report["source"]+" · "+relative(report["observed_at"],now))
+                source=report["source"]+" · "+relative(report["observed_at"],now), presence=chat_presence(report, observed, stale, now))
 
 
 def workflow_agent(title, repo, data, pattern, hour, now):
@@ -119,16 +154,18 @@ def workflow_agent(title, repo, data, pattern, hour, now):
     matches=[r for r in data or [] if valid_run(r) and pattern in r["name"].lower()
              and r["event"] in ("schedule","workflow_dispatch") and r["head_branch"]=="main"]
     latest=max(matches,key=lambda r:parse(r["created_at"]),default=None)
+    active=max((r for r in matches if run_state(r)=="in_progress"),key=lambda r:parse(r["created_at"]),default=None)
+    observed_run=active or latest
     state=run_state(latest) if latest else "Unavailable" if data is None else "No operational run in sample"
     return {"title":title,"status":state.replace("_"," ").capitalize(),"tone":"success" if state=="success" else "failure" if state in ("failure","cancelled","timed_out") else "",
             "last":relative(latest["created_at"],now) if latest else "Not reported",
             "next":local_time(next_run.isoformat(),now)+" (scheduled)",
             "task":latest["name"] if latest else "No run observed",
             "blocker":"Last run needs review" if state in ("failure","cancelled","timed_out") else "None reported" if latest else "No operational run available",
-            "source":"Live GitHub workflow metadata","url":f"https://github.com/{repo}/actions/runs/{latest['id']}" if latest else f"https://github.com/{repo}/actions"}
+            "source":"Live GitHub workflow metadata","presence":workflow_presence(observed_run,now),"presence_task":observed_run["name"] if observed_run else "No run observed","presence_url":f"https://github.com/{repo}/actions/runs/{observed_run['id']}" if observed_run else f"https://github.com/{repo}/actions","url":f"https://github.com/{repo}/actions/runs/{latest['id']}" if latest else f"https://github.com/{repo}/actions"}
 
 
-def qa_agent(data, source, now):
+def qa_agent(data, source, now, observed_at=None):
     latest_by={}
     for r in data or []:
         if not valid_run(r) or not any(x in r["name"].lower() for x in ("test","qa","smoke","regression","font comparisons")):
@@ -140,9 +177,15 @@ def qa_agent(data, source, now):
     independent=next((r for r in checks if "independent qa" in r["name"].lower()),None)
     latest=independent or (checks[0] if checks else None)
     failures=[r for r in checks if run_state(r) in ("failure","timed_out","cancelled","action_required","startup_failure","stale")]
+    live=source=="Live GitHub" or (parse(observed_at) is not None and now-parse(observed_at)<=timedelta(minutes=5))
+    active=next((r for r in checks if run_state(r)=="in_progress"),None)
+    observed_run=active or latest
+    office=workflow_presence(observed_run,now,live)
+    if failures and live and not active:
+        office=presence("blocked","Needs attention","One or more sampled checks need review.")
     state="Checks need review" if failures else run_state(latest).replace("_"," ").capitalize() if latest else "Unavailable"
     return {"title":"QA","status":state,"tone":"failure" if failures else "success" if latest and run_state(latest)=="success" else "",
             "last":relative(latest["created_at"],now) if latest else "Not reported","next":"On qualifying pull requests",
             "task":latest["name"] if latest else "No test result available",
             "blocker":("; ".join(r["name"]+" ("+r["head_branch"]+")" for r in failures[:3])+(f" +{len(failures)-3} more" if len(failures)>3 else "")) if failures else "None in sampled checks" if latest else "No current QA data",
-            "source":source if latest else "GitHub data unavailable","url":f"https://github.com/{GAME}/actions/runs/{failures[0]['id'] if failures else latest['id']}" if latest else f"https://github.com/{GAME}/actions"}
+            "source":source if latest else "GitHub data unavailable","presence":office,"presence_task":observed_run["name"] if observed_run else "No test observed","presence_url":f"https://github.com/{GAME}/actions/runs/{observed_run['id']}" if observed_run else f"https://github.com/{GAME}/actions","url":f"https://github.com/{GAME}/actions/runs/{failures[0]['id'] if failures else latest['id']}" if latest else f"https://github.com/{GAME}/actions"}

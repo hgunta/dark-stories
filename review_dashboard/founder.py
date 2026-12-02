@@ -161,7 +161,7 @@ def snapshot(private_get, public_reader=public_get):
     agents = [
         status.workflow_agent("Product Manager", FACTORY, fr, "product manager", 16, now),
         status.workflow_agent("Mystery Studio", FACTORY, fr, "concept funnel", 17, now),
-        status.qa_agent(qa_runs, qa_source, now),
+        status.qa_agent(qa_runs, qa_source, now, qa_report["observed_at"] if gr is None and qa_report else None),
     ]
     for key, title in (("engineering", "Engineering agent"), ("briefing", "Founder briefing")):
         report = status.decode_report(values[status.REPORT_PATHS[key]], key, now)

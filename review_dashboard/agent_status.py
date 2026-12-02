@@ -150,19 +150,22 @@ def workflow_agent(title, repo, data, pattern, hour, now):
     next_run=now.replace(hour=hour,minute=0,second=0,microsecond=0)
     if next_run<=now:
         next_run+=timedelta(days=1)
-    # PR checks do not prove a real scheduled/manual operational run.
+    # Only PM accepts issue-triggered read-only backlog refreshes.
+    is_pm = pattern == "product manager"
+    events = ("schedule","workflow_dispatch","issues") if is_pm else ("schedule","workflow_dispatch")
     matches=[r for r in data or [] if valid_run(r) and pattern in r["name"].lower()
-             and r["event"] in ("schedule","workflow_dispatch") and r["head_branch"]=="main"]
+             and r["event"] in events and r["head_branch"]=="main"
+             and not (r["event"]=="issues" and run_state(r) in ("skipped","cancelled"))]
     latest=max(matches,key=lambda r:parse(r["created_at"]),default=None)
     active=max((r for r in matches if run_state(r)=="in_progress"),key=lambda r:parse(r["created_at"]),default=None)
     observed_run=active or latest
     state=run_state(latest) if latest else "Unavailable" if data is None else "No operational run in sample"
     return {"title":title,"status":state.replace("_"," ").capitalize(),"tone":"success" if state=="success" else "failure" if state in ("failure","cancelled","timed_out") else "",
             "last":relative(latest["created_at"],now) if latest else "Not reported",
-            "next":local_time(next_run.isoformat(),now)+" (scheduled)",
+            "next":("On eligible backlog changes; fallback "+local_time(next_run.isoformat(),now)) if is_pm else local_time(next_run.isoformat(),now)+" (scheduled)",
             "task":latest["name"] if latest else "No run observed",
             "blocker":"Last run needs review" if state in ("failure","cancelled","timed_out") else "None reported" if latest else "No operational run available",
-            "source":"Live GitHub workflow metadata","presence":workflow_presence(observed_run,now),"presence_task":observed_run["name"] if observed_run else "No run observed","presence_url":f"https://github.com/{repo}/actions/runs/{observed_run['id']}" if observed_run else f"https://github.com/{repo}/actions","url":f"https://github.com/{repo}/actions/runs/{latest['id']}" if latest else f"https://github.com/{repo}/actions"}
+            "source":"Live GitHub workflow metadata","presence":workflow_presence(observed_run,now),"presence_task":("Backlog refresh (read-only)" if observed_run["event"]=="issues" else observed_run["name"]) if observed_run else "No run observed","presence_url":f"https://github.com/{repo}/actions/runs/{observed_run['id']}" if observed_run else f"https://github.com/{repo}/actions","url":f"https://github.com/{repo}/actions/runs/{latest['id']}" if latest else f"https://github.com/{repo}/actions"}
 
 
 def qa_agent(data, source, now, observed_at=None):

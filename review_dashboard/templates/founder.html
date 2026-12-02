@@ -16,16 +16,16 @@
 <div class="office-grid">
 {% for a in data.agents %}
 <article class="office-agent office-{{a.presence.mode}}">
-<div class="office-avatar" aria-hidden="true"><div class="office-antenna"></div><div class="office-head"><i></i><i></i></div><div class="office-body"></div><div class="office-desk"></div><div class="office-prop">{% if a.presence.mode == 'working' %}&gt;_{% elif a.presence.mode == 'waiting' %}zZ{% elif a.presence.mode == 'blocked' %}!{% else %}?{% endif %}</div></div>
+<div class="office-avatar" aria-hidden="true"><div class="office-antenna"></div><div class="office-head"><i></i><i></i></div><div class="office-body"></div><div class="office-desk"></div><div class="office-prop">{% if a.presence.mode == 'working' %}&gt;_{% elif a.presence.mode == 'waiting' %}…{% elif a.presence.mode == 'blocked' %}!{% else %}?{% endif %}</div></div>
 <h3>{{a.title}}</h3><p class="office-role">{{roles.get(a.title,'Project agent')}}</p>
 <div class="office-state"><span class="office-dot" aria-hidden="true"></span>{{a.presence.label}}</div>
 <p class="office-note">{{a.presence.note}}</p>
 <dl><dt>Current / last task</dt><dd>{{a.presence_task|default(a.task)}}</dd><dt>Last run</dt><dd>{{a.last}}</dd><dt>Next run</dt><dd>{{a.next}}</dd></dl>
-{% if a.presence.mode in ('blocked','unknown') %}<p class="office-note">{{a.blocker}}</p>{% endif %}
+<p class="office-note"><strong>Why / blocker:</strong> {{a.blocker if a.blocker not in ('None reported','None in sampled checks') else a.presence.note}}</p>
 <small>{{a.source}}</small><a class="hq-link" href="{{a.presence_url|default(a.url)}}">View evidence ↗</a>
 </article>
 {% endfor %}
-</div><p class="hq-note">Refreshes this page every three minutes while visible. GitHub workflow data is sampled; ChatGPT agents rely on reported status, not a continuous heartbeat. Unknown does not mean idle. Pause refresh while reading.</p>
+</div><p class="hq-note">Refreshes this page every three minutes while visible. GitHub workflow data is sampled; ChatGPT agents rely on reported status, not a continuous heartbeat. Unknown does not mean idle. A finished run is not proof the queue is empty. Failed QA checks are product/test findings, not necessarily agent failures. Pause refresh while reading.</p>
 <noscript><p class="hq-note">Automatic refresh needs JavaScript; use Refresh data above.</p></noscript>
 </section>
 <div class="founder-two">

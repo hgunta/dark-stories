@@ -110,7 +110,7 @@ def chat_presence(report, observed, stale, now):
         return presence("blocked", "Needs attention", "Last agent report recorded a problem.")
     if state == "scheduled":
         return presence("waiting", "Scheduled", "Next run is scheduled; current execution is not confirmed.")
-    return presence("waiting", "Waiting" if fresh else "Last run finished" if state == "completed" else "Last reported idle", "Last reported state, not a continuous heartbeat.")
+    return presence("waiting", "Run finished" if state == "completed" else "No work reported", "Waiting for the next scheduled check; see the last reported task and blocker.")
 
 
 def workflow_presence(run, now, live=True):
@@ -126,7 +126,7 @@ def workflow_presence(run, now, live=True):
     if now - parse(run["created_at"]) > timedelta(hours=36):
         return presence("unknown", "Status unknown", "Latest observed run is over 36 hours old.")
     if state in ("success", "neutral", "skipped"):
-        return presence("waiting", "Waiting", "Latest observed run ended; no active run observed in the sample.")
+        return presence("waiting", "Run finished", "No active run observed in the sampled workflows; waits for its next trigger.")
     return presence("unknown", "Status unknown", "Workflow state is not conclusive.")
 
 
@@ -178,11 +178,16 @@ def qa_agent(data, source, now, observed_at=None):
     latest=independent or (checks[0] if checks else None)
     failures=[r for r in checks if run_state(r) in ("failure","timed_out","cancelled","action_required","startup_failure","stale")]
     live=source=="Live GitHub" or (parse(observed_at) is not None and now-parse(observed_at)<=timedelta(minutes=5))
-    active=next((r for r in checks if run_state(r)=="in_progress"),None)
-    observed_run=active or latest
+    # Historical latest-per-branch selection must not discard an older active rerun.
+    eligible=[r for r in data or [] if valid_run(r) and any(x in r["name"].lower() for x in ("test","qa","smoke","regression","font comparisons"))]
+    active=max((r for r in eligible if run_state(r)=="in_progress"),key=lambda r:parse(r["created_at"]),default=None)
+    queued=max((r for r in eligible if run_state(r) in ("queued","requested","pending","waiting")),key=lambda r:parse(r["created_at"]),default=None)
+    observed_run=active or queued or (failures[0] if failures else latest)
     office=workflow_presence(observed_run,now,live)
-    if failures and live and not active:
-        office=presence("blocked","Needs attention","One or more sampled checks need review.")
+    if failures and live and not active and not queued:
+        office=presence("blocked","Checks failed","One or more sampled checks need review; the agent is not necessarily failing.")
+    if failures and not live:
+        office=presence("unknown","Status unknown","Older report includes failed checks; current activity is not confirmed.")
     state="Checks need review" if failures else run_state(latest).replace("_"," ").capitalize() if latest else "Unavailable"
     return {"title":"QA","status":state,"tone":"failure" if failures else "success" if latest and run_state(latest)=="success" else "",
             "last":relative(latest["created_at"],now) if latest else "Not reported","next":"On qualifying pull requests",

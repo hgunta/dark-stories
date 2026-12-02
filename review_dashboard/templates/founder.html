@@ -9,6 +9,25 @@
 <div class="founder-section-head"><div><span class="eyebrow">01 / YOUR INBOX</span><h2>Needs your attention</h2><p class="muted">Only decisions that need your judgment.</p></div></div>
 {% for d in o.decisions %}<div class="founder-action"><div><span class="founder-tag">{{d.owner}}</span><h3>{{d.title}}</h3><p><strong>What this is:</strong> {{d.detail}}</p><p><strong>Why it matters:</strong> {{d.why}}</p><p><strong>Your input:</strong> {{d.decision}}</p></div><a class="founder-cta" href="{{d.url}}">{{d.action}} ↗</a></div>{% else %}<p class="founder-empty">{% if o.sources_incomplete %}No decisions identified from available sources. Review missing data before assuming the inbox is clear.{% else %}No decisions identified right now. Check again after the next agent cycle.{% endif %}</p>{% endfor %}
 </section>
+<section class="founder-section agent-office" id="agent-office" aria-labelledby="office-title">
+<div class="founder-section-head"><div><span class="eyebrow">AGENT OFFICE</span><h2 id="office-title">Who's working?</h2><p class="muted">Observed activity · {{data.observed}}</p></div><label class="office-refresh"><input type="checkbox" id="office-auto-refresh" checked> Auto-refresh (3 min)</label></div>
+{% set roles = {"Product Manager":"Prioritizes improvements","Mystery Studio":"Develops mysteries","QA":"Tests the game","Engineering agent":"Builds and fixes the game","Founder briefing":"Summarizes progress"} %}
+<div class="office-count"><strong>{{data.agents|selectattr('presence.mode','equalto','working')|list|length}} of {{data.agents|length}}</strong> agents observed working</div>
+<div class="office-grid">
+{% for a in data.agents %}
+<article class="office-agent office-{{a.presence.mode}}">
+<div class="office-avatar" aria-hidden="true"><div class="office-antenna"></div><div class="office-head"><i></i><i></i></div><div class="office-body"></div><div class="office-desk"></div><div class="office-prop">{% if a.presence.mode == 'working' %}&gt;_{% elif a.presence.mode == 'waiting' %}zZ{% elif a.presence.mode == 'blocked' %}!{% else %}?{% endif %}</div></div>
+<h3>{{a.title}}</h3><p class="office-role">{{roles.get(a.title,'Project agent')}}</p>
+<div class="office-state"><span class="office-dot" aria-hidden="true"></span>{{a.presence.label}}</div>
+<p class="office-note">{{a.presence.note}}</p>
+<dl><dt>Current / last task</dt><dd>{{a.presence_task|default(a.task)}}</dd><dt>Last run</dt><dd>{{a.last}}</dd><dt>Next run</dt><dd>{{a.next}}</dd></dl>
+{% if a.presence.mode in ('blocked','unknown') %}<p class="office-note">{{a.blocker}}</p>{% endif %}
+<small>{{a.source}}</small><a class="hq-link" href="{{a.presence_url|default(a.url)}}">View evidence ↗</a>
+</article>
+{% endfor %}
+</div><p class="hq-note">Refreshes this page every three minutes while visible. GitHub workflow data is sampled; ChatGPT agents rely on reported status, not a continuous heartbeat. Unknown does not mean idle. Pause refresh while reading.</p>
+<noscript><p class="hq-note">Automatic refresh needs JavaScript; use Refresh data above.</p></noscript>
+</section>
 <div class="founder-two">
 <section class="founder-section"><span class="eyebrow">02 / OUTCOMES</span><h2>What happened</h2>
 <ul class="hq-list founder-list">{% for r in o.recent %}<li><a class="hq-link" href="{{r.url}}">{{r.title}}</a><small>{{r.detail}}</small></li>{% else %}<li class="muted">No verified outcomes available.</li>{% endfor %}</ul>

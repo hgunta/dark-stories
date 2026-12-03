@@ -7,7 +7,7 @@ const errors=[];
 const page=await browser.newPage({viewport:{width:1100,height:900},deviceScaleFactor:1});
 page.on('pageerror', e=>errors.push(e.message));
 const fail=(message, details) => { throw new Error(message+(details?' '+JSON.stringify(details):'')); };
-const pixelFont=(font)=>font.includes('Press Start 2P');
+const pixelFont=(font)=>font.includes('Jersey 15');
 const chatFont=pixelFont; // Same exact heading family, for every sentence and control.
 async function capture(name){
   const bytes=await page.screenshot({type:'jpeg',quality:56,fullPage:true});
@@ -98,7 +98,7 @@ try{
   for(const key of ['message','premise'])
     if(!pixelFont(game[key]))fail('Conversation must match the title font exactly: '+key,game);
   const fontInspection=await page.evaluate(async()=>{
-    await document.fonts.load("16px 'Press Start 2P'");
+    await document.fonts.load("16px 'Jersey 15'");
     await document.fonts.ready;
     const css=(q)=>getComputedStyle(document.querySelector(q));
     const checks=['.brand-wordmark','#featured-title','#featured-premise','#playing-title',
@@ -109,7 +109,7 @@ try{
       return {selector,font:style.fontFamily,transform:style.textTransform,
         stretch:style.fontStretch,spacing:style.letterSpacing};
     });
-    return {loaded:document.fonts.check("16px 'Press Start 2P'"),samples};
+    return {loaded:document.fonts.check("16px 'Jersey 15'"),samples};
   });
   if(!fontInspection.loaded || fontInspection.samples.some(x=>!pixelFont(x.font)||x.transform!=='none'))
     fail('All actual labels and chat text must use the heading font, preserving case',fontInspection);

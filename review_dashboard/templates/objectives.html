@@ -14,7 +14,20 @@
 </section>
 <section class="founder-section"><h2>Open objectives</h2>
 {% if objectives is none %}<p>Objectives unavailable. Check the connection before resubmitting.</p>{% else %}
-{% if partial %}<p class="hq-note">Partial view of recent open issues.</p>{% endif %}
-<ul class="hq-list">{% for o in objectives %}<li><a class="hq-link" href="https://github.com/hgunta/dark-stories-factory/issues/{{o.number}}">{{o.title}}</a><small>Open objective · check issue for planning progress</small></li>{% else %}<li>No objectives found in the available list.</li>{% endfor %}</ul>{% endif %}
+{% if partial %}<p class="hq-note">Partial view: only one page of recent issues was retrieved. Other objectives or tasks may exist.</p>{% endif %}
+{% for o in objectives %}
+<article class="hq-list" style="padding:16px 0;border-top:1px solid #444">
+<h3>{{o.title}}</h3>
+<p class="muted">Objective #{{o.number}} · Received</p>
+{% if o.duplicate_of %}<p>Consolidated with objective #{{o.duplicate_of}}. Shared tasks are shown below.</p>{% endif %}
+{% if o.tasks %}
+<p><strong>PM:</strong> {{o.tasks|length}} linked task{% if o.tasks|length != 1 %}s{% endif %} in available records</p>
+<ul class="hq-list">{% for t in o.tasks %}<li><a class="hq-link" href="/founder/objectives/task/{{t.number}}">{{t.title}}</a><small>{{t.priority}} · {{t.status}} · #{{t.number}}</small></li>{% endfor %}</ul>
+{% else %}<p><strong>PM:</strong> No linked tasks found in the available records.</p>{% endif %}
+<a class="external-link" href="https://github.com/hgunta/dark-stories-factory/issues/{{o.number}}">Objective record ↗</a>
+</article>
+{% else %}<p>No open objectives found in the available list.</p>{% endfor %}
+<p class="hq-note">Linked tasks and issue states come from GitHub. They do not establish agent activity or completion. Open a task to see reported updates.</p>
+{% endif %}
 </section>
 {% endblock %}

@@ -497,7 +497,7 @@ def objectives_page(request: Request):
         return _login_redirect()
     from review_dashboard.objectives import project
     try:
-        issues = _github(user["token"], f"/repos/{REPO}/issues?state=open&per_page=100")
+        issues = _github(user["token"], f"/repos/{REPO}/issues?state=all&per_page=100")
         objectives = project(issues)
     except GithubFailure:
         objectives = None
@@ -523,3 +523,28 @@ def submit_objective(request: Request, csrf: str = Form(...), objective: str = F
     except GithubFailure:
         return _failure(request, "Objective submission could not be confirmed. Check the inbox before retrying.")
     return RedirectResponse("/founder/objectives", status_code=303)
+
+
+@app.get("/founder/objectives/task/{number}", response_class=HTMLResponse)
+def objective_task(request: Request, number: int):
+    user = _authorized_session(request)
+    if user is None:
+        return _login_redirect()
+    from review_dashboard.objectives import task_projection, recent_notes
+    if number <= 0:
+        return _failure(request, "Task not found.", status_code=404)
+    try:
+        issue = _github(user["token"], f"/repos/{REPO}/issues/{number}")
+        task = task_projection(issue)
+        if not task or task["number"] != number:
+            return _failure(request, "Objective task not found.", status_code=404)
+    except GithubFailure:
+        return _failure(request, "Objective task unavailable.")
+    try:
+        comments = _github(user["token"], f"/repos/{REPO}/issues/{number}/comments?per_page=10&sort=created&direction=desc")
+        # GitHub issue comments are normally oldest first; do not infer chronology
+        # from a limited page. Display these only as reported notes.
+        notes = recent_notes(comments)
+    except GithubFailure:
+        notes = None
+    return _html(request, "objective_task.html", task=task, notes=notes, csrf=user["csrf"])

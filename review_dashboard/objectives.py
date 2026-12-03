@@ -18,17 +18,72 @@ def payload(objective):
             "\n\n## Planning status\nAwaiting PM interpretation. This objective is not itself an engineering assignment or approval for production, spending, publication, privacy changes or main merges."}
 
 
+TASK_MARKER = re.compile(r"^\[PM:objective-([1-9][0-9]*):[a-z0-9-]+\] (P[0-2]) (.+)$")
+DUPLICATE = re.compile(r"^Parent objective #([1-9][0-9]*); duplicate request #([1-9][0-9]*);")
+OWNER = "hgunta"
+
+
+def task_projection(issue):
+    if not isinstance(issue,dict) or "pull_request" in issue:
+        return None
+    title=issue.get("title")
+    number=issue.get("number")
+    state=issue.get("state")
+    if not isinstance(title,str) or type(number) is not int or number<=0 or state not in ("open","closed"):
+        return None
+    m=TASK_MARKER.fullmatch(title)
+    if not m or len(m[1])>19:
+        return None
+    return {"number":number,"objective":int(m[1]),"priority":m[2],"title":m[3][:180],
+            "status":"Open — outcome not verified" if state=="open" else "Closed — outcome not verified"}
+
+
 def project(issues):
+    """One bounded GitHub page; never infer execution or completion from an issue."""
     if not isinstance(issues,list) or any(not isinstance(x,dict) for x in issues):
         return None
     result=[]
+    tasks=[]
+    duplicates={}
     for issue in issues:
         title=issue.get("title")
         n=issue.get("number")
         if ("pull_request" not in issue and isinstance(title,str) and title.startswith(PREFIX)
-                and type(n) is int and n>0):
+                and type(n) is int and n>0 and issue.get("state")=="open"):
             result.append({"title":title[len(PREFIX):][:100],"number":n})
-    return result[:30]
+        task=task_projection(issue)
+        if task:
+            tasks.append(task)
+            user=issue.get("user")
+            body=issue.get("body")
+            # Explicit owner-authored parent/duplicate header; never infer duplicates
+            # from similar titles or arbitrary prose.
+            if isinstance(user,dict) and user.get("login")==OWNER and isinstance(body,str):
+                m=DUPLICATE.match(body)
+                if m and len(m[1])<=19 and len(m[2])<=19 and int(m[1])==task["objective"] and m[1]!=m[2]:
+                    duplicates.setdefault(int(m[2]),set()).add(int(m[1]))
+    for obj in result:
+        parents=duplicates.get(obj["number"],set())
+        canonical=next(iter(parents)) if len(parents)==1 else obj["number"]
+        obj["duplicate_of"]=canonical if canonical!=obj["number"] else None
+        # Preserve tasks filed before consolidation, under either objective.
+        group={obj["number"],canonical}
+        group.update(child for child,parents in duplicates.items() if parents=={canonical})
+        obj["tasks"]=sorted((t for t in tasks if t["objective"] in group),key=lambda t:(t["priority"],t["number"]))
+    return result
+
+
+def recent_notes(comments):
+    if not isinstance(comments,list):
+        return None
+    notes=[]
+    for c in comments[-10:]:
+        if not isinstance(c,dict) or not isinstance(c.get("body"),str):
+            continue
+        user=c.get("user")
+        if isinstance(user,dict) and user.get("login")==OWNER:
+            notes.append(c["body"][:2500])
+    return notes[-3:]
 
 
 def text(value,limit):

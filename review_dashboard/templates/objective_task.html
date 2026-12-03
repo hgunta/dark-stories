@@ -1,0 +1,12 @@
+{% extends "base.html" %}
+{% block title %}Task progress | Founder HQ{% endblock %}
+{% block content %}
+<div class="hq-heading founder-heading"><div><span class="eyebrow">OBJECTIVE #{{task.objective}}</span><h1>{{task.title}}</h1><p class="muted">{{task.priority}} · {{task.status}}</p></div><a class="external-link" href="/founder/objectives">Back to objectives</a></div>
+<section class="founder-section"><h2>Reported updates</h2>
+{% if notes is none %}<p>Updates unavailable.</p>{% else %}
+{% for note in notes %}<p style="white-space:pre-wrap;overflow-wrap:anywhere">{{note}}</p>{% else %}<p>No owner-account notes found in the available comments.</p>{% endfor %}
+{% endif %}
+<p class="hq-note">Limited comment sample from the owner account, not an independently verified status feed.</p>
+<a class="external-link" href="https://github.com/hgunta/dark-stories-factory/issues/{{task.number}}">Full task record ↗</a>
+</section>
+{% endblock %}

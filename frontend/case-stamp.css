@@ -1963,3 +1963,14 @@ html .case-finished button {font-size:16px !important;line-height:1.35;}
   #game-view .composer .composer-hint { min-width:42px; padding:5px 3px; }
   #game-view .composer:has(#input:placeholder-shown):not(:focus-within) .composer-prompt { right:142px; font-size:10px !important; }
 }
+
+/* Rating icons remain legible even when the pixel font has no star glyph. */
+#game-view .chat .feedback-panel .rating-star svg {
+  display:block;
+  width:32px;
+  height:32px;
+  pointer-events:none;
+}
+@media(max-width:650px) {
+  #game-view .chat .feedback-panel .rating-star svg { width:30px; height:30px; }
+}

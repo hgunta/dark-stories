@@ -22,6 +22,28 @@ try {
     for(const selector of ['#playing-title','#premise','#input','#send','#hint']) await check(selector);
     await page.locator('#chat').evaluate(el=>{const msg=document.createElement('div');msg.className='msg bot';msg.textContent='QA fixture';el.append(msg);});
     await check('#chat .msg.bot');
+    // Synthetic local reveal and rating UI; no real player data or external requests.
+    assert.equal(await page.locator('#feedback-panel').isVisible(),false);
+    page.once('dialog', dialog=>dialog.accept());
+    await page.locator('#reveal').click();
+    await page.locator('#feedback-panel').waitFor({state:'visible'});
+    const stars=page.locator('#rating-stars button.rating-star');
+    assert.equal(await stars.count(),5);
+    for(let i=0;i<5;i++){
+      const star=stars.nth(i);
+      assert.equal(await star.getAttribute('data-rating'),String(i+1));
+      assert.equal(await star.getAttribute('aria-label'),i===0?'1 star':(i+1)+' stars');
+      const svg=star.locator('svg');
+      assert.equal(await svg.getAttribute('aria-hidden'),'true');
+      const box=await svg.boundingBox();
+      assert.ok(box && box.width===(width<=650?30:32) && box.height===box.width,'Font-independent star size');
+    }
+    await stars.nth(2).hover();
+    assert.equal(await page.locator('#rating-stars .rating-star.preview').count(),3);
+    await stars.nth(2).click();
+    await page.locator('#feedback-followup').waitFor({state:'visible'});
+    assert.equal(await page.locator('#rating-stars .rating-star.selected').count(),3);
+    assert.equal(await stars.nth(2).getAttribute('aria-pressed'),'true');
     assert.equal(errors.length,0,'Unexpected JavaScript error');
     await page.close();
     console.log('Isolated font and case navigation contract passed at '+width+'px');

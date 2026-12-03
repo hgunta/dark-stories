@@ -488,3 +488,38 @@ def founder_page(request: Request):
     # Same encrypted owner-only session and private response headers as editorial.
     data = snapshot(lambda path: _github(user["token"], path))
     return _html(request, "founder.html", data=data, csrf=user["csrf"])
+
+
+@app.get("/founder/objectives", response_class=HTMLResponse)
+def objectives_page(request: Request):
+    user = _authorized_session(request)
+    if user is None:
+        return _login_redirect()
+    from review_dashboard.objectives import project
+    try:
+        issues = _github(user["token"], f"/repos/{REPO}/issues?state=open&per_page=100")
+        objectives = project(issues)
+    except GithubFailure:
+        objectives = None
+    return _html(request, "objectives.html", objectives=objectives,
+                 partial=isinstance(issues,list) and len(issues)>=100 if objectives is not None else False,
+                 csrf=user["csrf"])
+
+
+@app.post("/founder/objectives")
+def submit_objective(request: Request, csrf: str = Form(...), objective: str = Form(...)):
+    user = _authorized_session(request)
+    if user is None:
+        return _login_redirect()
+    if not hmac.compare_digest(user["csrf"], csrf):
+        return _failure(request, "Security check failed. Reload and try again.", status_code=403)
+    from review_dashboard.objectives import payload
+    try:
+        body = payload(objective)
+    except ValueError:
+        return _failure(request, "Describe your objective in 1–3000 characters.", status_code=400)
+    try:
+        _github(user["token"], f"/repos/{REPO}/issues", method="POST", payload=body)
+    except GithubFailure:
+        return _failure(request, "Objective submission could not be confirmed. Check the inbox before retrying.")
+    return RedirectResponse("/founder/objectives", status_code=303)

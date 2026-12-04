@@ -37,12 +37,11 @@ def test_all_expected_game_actions_remain_addressable():
     assert len(parser.ids) == len(set(parser.ids)), "Duplicate DOM IDs break listeners"
     assert {
         "landing-view", "game-view", "library-section", "case-grid",
-        "mystery-select", "start-game", "browse-cases", "browse-experiments",
+        "mystery-select", "start-game", "browse-cases",
         "premise", "chat", "input", "send", "hint", "reveal",
-        "private-guess-form", "private-guess-input", "private-guess-submit",
+        "voice-dictate", "case-finished", "finished-cases",
         "feedback-form", "feedback-panel", "share", "case-share",
-        "room-share", "current-room", "join-room", "join-code",
-        "public-feed", "public-events",
+        "rating-stars", "feedback-status", "case-result-share",
     }.issubset(set(parser.ids))
     assert any(link and link.startswith("/static/case-stamp.css") for link in parser.links)
 
@@ -53,10 +52,9 @@ def test_no_per_case_images_and_approved_fonts_and_magnifier():
     parser = Tags()
     parser.feed(html)
     assert not any(tag == "img" for tag, _ in parser.tags)
-    assert "fonts.googleapis.com/css2?family=Inter" in html
-    assert "Press+Start+2P" in html
-    assert '"Press Start 2P"' in css
-    assert '"Inter"' in css
+    assert "fonts.googleapis.com/css2?" in html and "family=Jersey+15" in html
+    assert '--font-pixel: "Jersey 15"' in css
+    assert "--font-body: var(--font-pixel)" in css
     assert "background-image:url" not in css.replace(" ", "").lower()
     assert "case-stamp" in html
     assert "<svg" in html and "Pixel magnifying glass" in html
@@ -74,7 +72,7 @@ def test_library_uses_safe_text_rendering_and_existing_backend_contracts():
     assert "el('case-grid').innerHTML" not in html
     for endpoint in (
         "/api/mysteries", "/api/create_room", "/api/join/",
-        "/api/message", "/api/private_guess", "/api/feedback",
+        "/api/message", "/api/feedback",
         "/api/hint", "/api/reveal", "/api/room_state/",
     ):
         assert endpoint in html
@@ -99,13 +97,14 @@ def test_browser_script_parses_as_valid_javascript():
         pytest.skip("Node unavailable in this test environment")
     html = HTML.read_text(encoding="utf-8")
     scripts = re.findall(r"<script(?:\\s[^>]*)?>(.*?)</script>", html, re.S | re.I)
-    assert len(scripts) == 1
-    checked = subprocess.run([node, "--check", "-"], input=scripts[0],
-                             text=True, capture_output=True, timeout=10)
-    assert checked.returncode == 0, checked.stderr
+    assert len(scripts) >= 1
+    for script in scripts:
+        checked = subprocess.run([node, "--check", "-"], input=script,
+                                 text=True, capture_output=True, timeout=10)
+        assert checked.returncode == 0, checked.stderr
 
 
-def test_case_file_skin_has_paper_surface_but_chat_uses_inter():
+def test_case_file_skin_has_paper_surface_and_consistent_chat_font():
     css = CSS.read_text(encoding="utf-8")
     html = HTML.read_text(encoding="utf-8")
     assert "--paper: #f1cfa4" in css
@@ -126,8 +125,9 @@ def test_minimal_typographic_hierarchy_and_no_redundant_chrome():
     assert "--size-title: 20px" in css
     assert "--size-body: 16px" in css
     assert "--size-small: 13px" in css
-    assert css.count("var(--font-pixel)") == 2, "Pixel font should be limited to wordmark and hero heading"
-    assert "font: 400 clamp(12px, 2.1vw, 17px)/1.85 var(--font-pixel)" in css
+    assert '--font-pixel: "Jersey 15"' in css
+    assert "--font-body: var(--font-pixel)" in css
+    assert "var(--font-pixel)" in css
     assert "background: var(--paper)" in css
     assert 'class="brand-small"' not in html
     assert 'class="ui-eyebrow"' not in html

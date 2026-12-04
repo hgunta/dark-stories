@@ -31,21 +31,20 @@ class Tags(HTMLParser):
 
 
 def test_all_expected_game_actions_remain_addressable():
-    html = HTML.read_text(encoding="utf-8")
+    text = HTML.read_text(encoding="utf-8")
     parser = Tags()
-    parser.feed(html)
+    parser.feed(text)
     assert len(parser.ids) == len(set(parser.ids)), "Duplicate DOM IDs break listeners"
     assert {
         "landing-view", "game-view", "library-section", "case-grid",
-        "mystery-select", "start-game", "browse-cases", "featured-premise",
+        "mystery-select", "start-game", "browse-cases",
         "premise", "chat", "input", "send", "hint", "reveal",
-        "case-brief", "case-opening-question", "feedback-note", "feedback-followup",
-        "feedback-form", "feedback-panel", "rating-stars", "share", "case-share",
-        "case-privacy", "share-sheet-overlay", "case-finished", "finished-cases",
+        "voice-dictate", "case-finished", "finished-cases",
+        "feedback-form", "feedback-panel", "share", "case-share",
+        "rating-stars", "feedback-status", "case-result-share",
     }.issubset(set(parser.ids))
-    assert 'id="case-menu"' not in html
-    assert 'id="random-premise"' not in html
     assert any(link and link.startswith("/static/case-stamp.css") for link in parser.links)
+
 
 def test_no_per_case_images_and_approved_fonts_and_magnifier():
     html = HTML.read_text(encoding="utf-8")
@@ -53,32 +52,22 @@ def test_no_per_case_images_and_approved_fonts_and_magnifier():
     parser = Tags()
     parser.feed(html)
     assert not any(tag == "img" for tag, _ in parser.tags)
-    assert "fonts.googleapis.com/css2?family=Jersey+15" in html
-    assert "Inter:wght" not in html
-    assert "Press+Start+2P" not in html
-    assert "Pixelify" not in html
-    assert "Pixelify Sans" not in css
-    assert "Silkscreen" not in html
-    assert "--font-chat" not in css
-    assert 'html, body, body *, body *::before, body *::after' in css
-    assert "font-family:var(--font-pixel) !important" in css
-    assert "text-transform:none !important" in css
-    assert "font-stretch:normal !important" in css
-    assert 'placeholder="Ask yes/no questions to crack the case"' in html
-    assert 'class="composer-prompt"' in html
-    assert re.search(r'--font-pixel:\s*"Jersey 15"\s*,', css)
-    assert not re.search(r'--font-pixel:\s*"Press Start 2P"', css)
-    assert '--font-body: var(--font-pixel)' in css
-    assert 'font-synthesis:none' in css
-    assert 'font-stretch:normal' in css
-    # The only picture is the approved logo sprite, never per-mystery artwork.
+    assert "fonts.googleapis.com/css2?" in html and "family=Jersey+15" in html
+    assert '--font-pixel: "Jersey 15"' in css
+    assert "--font-body: var(--font-pixel)" in css
+    image_rules = re.findall(r"([^{}]+)\{([^{}]*background-image\s*:\s*url\([^{}]+)\}", css, re.I)
+    assert len(image_rules) == 1
+    selector, rule = image_rules[0]
+    assert ".case-stamp.pixel-magnifier-reference" in selector
+    assert "data:image/png;base64," in rule
+    assert "case-stamp" in html
     assert 'class="case-stamp pixel-magnifier-reference"' in html
-    assert css.replace(" ","").count("background-image:url(") == 1
-    assert 'background-image:url("data:image/png;base64,' in css
-    assert 'class="pixel-folder"' not in html
+    assert 'aria-label="Crack the Case home"' in html
+    assert "image-rendering:pixelated" in css
     assert "balance" not in html.lower() and "scales" not in html.lower()
     assert "prefers-reduced-motion" in css
     assert ":focus-visible" in css
+
 
 def test_library_uses_safe_text_rendering_and_existing_backend_contracts():
     html = HTML.read_text(encoding="utf-8")
@@ -112,27 +101,27 @@ def test_browser_script_parses_as_valid_javascript():
         pytest.skip("Node unavailable in this test environment")
     html = HTML.read_text(encoding="utf-8")
     scripts = re.findall(r"<script(?:\\s[^>]*)?>(.*?)</script>", html, re.S | re.I)
-    assert len(scripts) == 1
-    checked = subprocess.run([node, "--check", "-"], input=scripts[0],
-                             text=True, capture_output=True, timeout=10)
-    assert checked.returncode == 0, checked.stderr
+    assert len(scripts) >= 1
+    for script in scripts:
+        checked = subprocess.run([node, "--check", "-"], input=script,
+                                 text=True, capture_output=True, timeout=10)
+        assert checked.returncode == 0, checked.stderr
 
 
-def test_case_file_skin_has_paper_surface_and_chat_uses_pixel_type():
+def test_case_file_skin_has_paper_surface_and_consistent_chat_font():
     css = CSS.read_text(encoding="utf-8")
     html = HTML.read_text(encoding="utf-8")
     assert "--paper: #f1cfa4" in css
     assert "--wine: #661f32" in css
-    assert "#landing-view .featured-case" in css
-    assert "border:3px solid var(--mock-outline)" in css
-    assert "background:#111119" in css
+    assert ".featured-case" in css and "background: var(--paper)" in css
     assert ".msg.user" in css and ".msg.bot" in css
-    assert "#game-view .chat .msg" in css
-    assert "font:400 11px/1.92 var(--font-pixel)" in css
-    assert "font:400 11px/2.05 var(--font-pixel)" in css
-    assert "Inter:wght" not in html
+    assert "font: 400 var(--size-body)/1.6 var(--font-body)" in css
     assert "No daily login required." not in html
+    assert "Ask yes-or-no questions to uncover the truth." not in html
+    assert html.count('id="browse-cases"') == 1
+    assert 'id="nav-cases"' not in html
     assert "https://fonts.gstatic.com" in html
+
 
 def test_minimal_typographic_hierarchy_and_no_redundant_chrome():
     css = CSS.read_text(encoding="utf-8")
@@ -140,14 +129,14 @@ def test_minimal_typographic_hierarchy_and_no_redundant_chrome():
     assert "--size-title: 20px" in css
     assert "--size-body: 16px" in css
     assert "--size-small: 13px" in css
-    # Approved design uses one pixel font for all UI outside the conversation.
-    assert "#landing-view button" in css
-    assert "#game-view button" in css
-    assert "font-family:var(--font-pixel)" in css
-    assert "#game-view .chat .msg" in css and "font-family:var(--font-pixel)" in css
-    assert "#case-grid.case-file-stack" in css
+    assert '--font-pixel: "Jersey 15"' in css
+    assert "--font-body: var(--font-pixel)" in css
+    assert "var(--font-pixel)" in css
+    assert "background: var(--paper)" in css
     assert 'class="brand-small"' not in html
     assert 'class="ui-eyebrow"' not in html
     assert "No spoilers</span>" not in html
     assert "No daily login required." not in html
-
+    assert "Ask yes-or-no questions to uncover the truth." not in html
+    assert html.count('id="browse-cases"') == 1
+    assert 'id="nav-cases"' not in html

@@ -1,0 +1,60 @@
+{
+  "mystery_id": "ex-004",
+  "title": "Death at Sea",
+  "premise_public": "A man is sitting on a park bench when he reads a newspaper report about a woman who fell overboard during a cruise. From that report, he realizes she was probably murdered. He wasn't on the ship. What does he know that the article doesn't explain?",
+  "solution_summary": "The travel agent knew the woman's companion had bought a return ticket only for himself; her reported loss at sea made that prior choice look like evidence of premeditation.",
+  "minimum_solution": "The reader had sold the man a return ticket for himself and only a one-way ticket for the woman. Hearing about her fall made him suspect that her companion planned for her not to return. No proof of murder is required.",
+  "facts": [
+    {
+      "text": "The reader is the travel agent who sold the tickets.",
+      "required": true
+    },
+    {
+      "text": "The man bought a return ticket for himself but a one-way ticket for the woman.",
+      "required": true
+    },
+    {
+      "text": "The later report made the agent suspect that the asymmetry reflected a plan for her not to return.",
+      "required": true
+    },
+    {
+      "text": "The travelers had the same surname.",
+      "required": false
+    },
+    {
+      "text": "Whether the companion actually murdered her or was convicted is unknown.",
+      "required": false
+    }
+  ],
+  "acceptable_solutions": [
+    "The travel agent knew the woman's companion had bought a return ticket only for himself; her reported loss at sea made that prior choice look like evidence of premeditation.",
+    "The agent sold a one-way ticket for her and a round-trip ticket for him, so the news made him suspect her death was planned.",
+    "The ticket seller recognized an advance plan for only one passenger to return."
+  ],
+  "hints": [
+    "The important information came from something the reader knew before opening the newspaper.",
+    "Think about what the man might have known about the passengers' travel plans."
+  ],
+  "forbidden_reveals": [
+    "travel agent",
+    "ticket",
+    "round trip",
+    "round-trip",
+    "one-way",
+    "one way",
+    "return fare",
+    "surname"
+  ],
+  "metadata": {
+    "difficulty": "hard",
+    "tags": [
+      "inference",
+      "prior-knowledge"
+    ],
+    "source_credit": {
+      "name": "Jed Hartman's situation puzzle collection, #1.3",
+      "url": "https://www.kith.org/jed/situation-puzzles/answers-to-jeds-list-of-situation-puzzles/"
+    },
+    "preview_pilot": true
+  }
+}

@@ -14,7 +14,7 @@ try {
   const state = await page.evaluate(() => ({
     title: document.title,
     ready:document.readyState,
-    nav:!!document.getElementById('nav-cases'),
+    nav:!!document.getElementById('browse-cases'),
     scriptCount:document.scripts.length,
     startDisabled:document.getElementById('start-game')?.disabled,
     featured:document.getElementById('featured-title')?.textContent,
@@ -28,11 +28,11 @@ try {
     await page.evaluate(() => ['current-room','room-share','public-events'].forEach(id => document.getElementById(id)?.remove()));
     console.log('SIMULATED: legacy multiplayer controls removed before case launch');
   }
-  await page.locator('#nav-cases').click({timeout:15000});
+  await page.locator('#browse-cases').click({timeout:15000});
   await page.waitForTimeout(500);
   const unhidden = await page.locator('#library-section').evaluate(e => !e.hidden);
   console.log('AFTER_NAV: libraryVisible='+unhidden);
-  if(!unhidden) throw Error('CLICK BROKEN: nav-cases failed to show library');
+  if(!unhidden) throw Error('CLICK BROKEN: browse-cases failed to show library');
   await page.locator('#case-grid button').first().click({timeout:30000});
   await page.waitForTimeout(1500);
   const gameVisible=await page.locator('#game-view').evaluate(e=>!e.hidden);

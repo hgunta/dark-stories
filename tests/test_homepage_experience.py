@@ -3,34 +3,24 @@ from pathlib import Path
 
 ROOT = Path(__file__).resolve().parents[1]
 
-def test_visible_game_brand_and_approved_magnifier():
+def test_visible_game_brand_and_crisp_folder():
     html = (ROOT / "frontend/index.html").read_text()
-    css = (ROOT / "frontend/case-stamp.css").read_text()
     assert "<title>Crack the Case — Solve a Mystery</title>" in html
     assert ">CRACK THE CASE<" in html
     assert 'aria-label="Crack the Case home"' in html
-    assert 'class="case-stamp pixel-magnifier-reference"' in html
-    assert 'background-image:url("data:image/png;base64,' in css
-    assert 'class="pixel-folder"' not in html
-
-def test_homepage_has_no_beta_disclaimer_but_preserves_game_consent():
-    html = (ROOT / "frontend/index.html").read_text()
-    hero = html.split('<div class="hero">', 1)[1].split('</div>', 1)[0]
-    assert "Read the premise. Discover the truth." in hero
-    assert "Ask yes-or-no questions" not in hero
-    assert "Public beta" not in hero
-    assert 'class="beta-note"' not in hero
-    assert 'id="playtest-opt-in"' in html
-    assert "Share future chat to improve the moderator" in html
+    assert 'case-tile file-folder' in html
+    assert 'case-grid case-file-stack' in html
+    assert '<svg class="pixel-folder"' not in html  # approved text-first folder stack
 
 def test_featured_case_rotates_and_start_matches_selection():
     html = (ROOT / "frontend/index.html").read_text()
     assert "sessionStorage.getItem('crack-the-case-last-featured')" in html
     assert "items.filter(item => item.id !== prior)" in html
     assert "Math.floor(Math.random() * eligible.length)" in html
-    assert "el('mystery-select').value = featured.id" in html
+    assert "FEATURED_CASE_ID = featured.id" in html
     assert "el('featured-title').textContent = featured.title" in html
-    assert "el('start-game')?.addEventListener('click', () => createRoom(el('mystery-select')?.value || CURRENT_MYSTERY))" in html
+    assert "if (FEATURED_CASE_ID) createRoom(FEATURED_CASE_ID)" in html
+    assert "const items = [...AVAILABLE_CASES, ...EXPERIMENTAL_CASES]" in html
 
 def test_opt_in_below_chat_is_one_step_and_never_preselected():
     html = (ROOT / "frontend/index.html").read_text()

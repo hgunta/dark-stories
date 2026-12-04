@@ -29,13 +29,13 @@ try {
   const icon=await page.locator('.pixel-magnifier-reference').evaluate(el=>getComputedStyle(el).backgroundImage);
   check(icon.includes('data:image/png;base64,'),'magnifier must use actual pixel sprite');
   await page.locator('#browse-cases').click();
-  await page.waitForFunction(()=>document.querySelectorAll('#case-grid .file-folder').length===5);
+  await page.waitForFunction(()=>document.querySelectorAll('#case-grid .file-folder').length===8);
   check(await page.locator('#case-grid.case-file-stack').count()===1,'case library needs file-stack layout');
   const cards=page.locator('#case-grid .file-folder');
-  check(await cards.count()===5,'need five file-folder tabs');
-  for(let i=0;i<5;i++){
+  check(await cards.count()===8,'need eight file-folder tabs');
+  for(let i=0;i<8;i++){
     const card=cards.nth(i);
-    check((await card.locator('.case-number').textContent()).includes('00'+(i+1)),
+    check((await card.locator('.case-number').textContent()).trim() === ['CASE 001','CASE 002','CASE 003','CASE 004','CASE 007','CASE 008','CASE 009','CASE 010'][i],
       'folder tab incorrect',{index:i});
     check(await card.locator('.case-title').count()===1,'folder title missing');
   }
@@ -97,10 +97,10 @@ try {
     fileCount:document.querySelectorAll('#case-grid .file-folder').length,
     overflow:[...document.querySelectorAll('.file-folder')].some(el=>el.getBoundingClientRect().right>innerWidth+2)
   }));
-  check(mobile.fileCount===5 && !mobile.overflow && mobile.documentWidth<=mobile.width+3,
+  check(mobile.fileCount===8 && !mobile.overflow && mobile.documentWidth<=mobile.width+3,
     'folder stack must fit small mobile viewport',mobile);
   check(!errors.length,'browser JS errors',errors);
-  console.log('FILE STACK + STAR FLOW PASSED: five pixel folders, exact sprite, instant rating, optional followup, direct next case, mobile fit');
+  console.log('FILE STACK + STAR FLOW PASSED: eight pixel folders, exact sprite, instant rating, optional followup, direct next case, mobile fit');
 }catch(error){
   console.error('FILE STACK + STAR FLOW FAILED:',error.message);
   console.error('BROWSER ERRORS:',JSON.stringify(errors));

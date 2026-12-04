@@ -7,8 +7,16 @@
   <meta name="theme-color" content="#170C12" />
   <link rel="preconnect" href="https://fonts.googleapis.com" />
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
-  <link href="https://fonts.googleapis.com/css2?family=Jersey+15&display=swap" rel="stylesheet" />
-  <link rel="stylesheet" href="/static/case-stamp.css?v=jersey15-voice-production-20261115" />
+  <!-- PREVIEW ONLY: four real font choices, all applied to the whole UI. -->
+  <link href="https://fonts.googleapis.com/css2?family=Jersey+10&family=Jersey+15&family=Pixelify+Sans:wght@400;500;600;700&family=VT323&display=swap" rel="stylesheet" />
+  <script>
+    (() => {
+      const choice = new URLSearchParams(location.search).get('font');
+      const allowed = ['pixelify','jersey15','jersey10','vt323'];
+      document.documentElement.dataset.fontCompare = allowed.includes(choice) ? choice : 'jersey15';
+    })();
+  </script>
+  <link rel="stylesheet" href="/static/case-stamp.css?v=footer-privacy-20261128" />
 </head>
 <body>
   <header class="site-header">
@@ -39,10 +47,19 @@
       <section id="library-section" class="library-section" hidden aria-label="Explore the Mystery Library">
         <div class="library-heading"><h2>Case files</h2><span id="case-count"></span></div>
         <div id="case-grid" class="case-grid case-file-stack" aria-label="Choose a case file"></div>
+        <details class="case-source-credits"><summary>Classic case credits (source links may contain spoilers)</summary>
+          <p>Death at Sea: inspired by <a href="https://www.kith.org/jed/situation-puzzles/answers-to-jeds-list-of-situation-puzzles/" target="_blank" rel="noopener noreferrer">Jed Hartman's situation puzzle collection</a>.</p>
+          <p>The Music That Stopped Too Soon: inspired by <a href="https://turtlenoir.com/blog/lateral-thinking-puzzles-with-answers/" target="_blank" rel="noopener noreferrer">Turtle Noir's lateral thinking puzzles</a>.</p>
+          <p>The Race to Finish Last: adapted from <a href="https://upload.wikimedia.org/wikipedia/commons/c/c0/Happy-Maths-3-English.pdf" target="_blank" rel="noopener noreferrer">The Slow Horse Race in Happy Maths – 3: Measurements, Mala Kumar, © Pratham Books (2008; 2013 edition)</a>, <a href="https://creativecommons.org/licenses/by/3.0/" target="_blank" rel="noopener noreferrer">CC BY 3.0</a>. Rewritten for Crack the Case; no illustrations used.</p>
+          <p>The Silent Hotel Call: inspired by <a href="https://www.kraftylab.com/blog/lateral-thinking-puzzles" target="_blank" rel="noopener noreferrer">KraftyLab's lateral thinking puzzles</a>.</p>
+        </details>
         <select id="mystery-select" aria-label="Select a mystery" hidden>
           <option value="">Loading…</option>
         </select>
       </section>
+      <footer class="landing-privacy-footer" aria-label="Site privacy">
+        <details id="review-notice" class="review-notice review-settings" hidden><summary id="review-summary">Privacy</summary><p id="review-description">We save game chats started here by default to help improve the moderator. People may review these chats, but they are not included in our AI-training exports. Please avoid sharing personal information.</p><p><strong id="review-state">Save my chats: On</strong> · <button id="review-preference" type="button">Turn off</button> · <button id="review-delete-saved" type="button">Delete saved chats</button><span id="review-settings-status" role="status"></span></p><p>Deleting saved chats from this browser also turns off future chat saving.</p></details>
+      </footer>
     </section>
 
     <section id="game-view" class="view" hidden aria-label="Play mystery">
@@ -65,7 +82,6 @@
           <div id="case-brief" class="case-brief">
             <div id="premise" aria-label="Mystery premise"></div>
             <p id="case-opening-question" class="case-opening-question"></p>
-            <button type="button" id="case-privacy" class="case-privacy-link" hidden>Chat sharing</button>
           </div>
         </div>
         <div class="controls">
@@ -95,11 +111,11 @@
 
         <section id="feedback-panel" class="feedback-panel" hidden aria-label="Rate this case">
           <div class="rating-stars" id="rating-stars" role="group" aria-label="Rate this case out of five stars">
-              <button type="button" class="rating-star" data-rating="1" aria-label="1 star" aria-pressed="false">★</button>
-              <button type="button" class="rating-star" data-rating="2" aria-label="2 stars" aria-pressed="false">★</button>
-              <button type="button" class="rating-star" data-rating="3" aria-label="3 stars" aria-pressed="false">★</button>
-              <button type="button" class="rating-star" data-rating="4" aria-label="4 stars" aria-pressed="false">★</button>
-              <button type="button" class="rating-star" data-rating="5" aria-label="5 stars" aria-pressed="false">★</button>
+              <button type="button" class="rating-star" data-rating="1" aria-label="1 star" aria-pressed="false"><svg viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path fill="currentColor" d="M12 1.8l3.1 6.3 7 .9-5.1 5 1.2 7-6.2-3.3-6.2 3.3 1.2-7-5.1-5 7-.9z"/></svg></button>
+              <button type="button" class="rating-star" data-rating="2" aria-label="2 stars" aria-pressed="false"><svg viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path fill="currentColor" d="M12 1.8l3.1 6.3 7 .9-5.1 5 1.2 7-6.2-3.3-6.2 3.3 1.2-7-5.1-5 7-.9z"/></svg></button>
+              <button type="button" class="rating-star" data-rating="3" aria-label="3 stars" aria-pressed="false"><svg viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path fill="currentColor" d="M12 1.8l3.1 6.3 7 .9-5.1 5 1.2 7-6.2-3.3-6.2 3.3 1.2-7-5.1-5 7-.9z"/></svg></button>
+              <button type="button" class="rating-star" data-rating="4" aria-label="4 stars" aria-pressed="false"><svg viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path fill="currentColor" d="M12 1.8l3.1 6.3 7 .9-5.1 5 1.2 7-6.2-3.3-6.2 3.3 1.2-7-5.1-5 7-.9z"/></svg></button>
+              <button type="button" class="rating-star" data-rating="5" aria-label="5 stars" aria-pressed="false"><svg viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path fill="currentColor" d="M12 1.8l3.1 6.3 7 .9-5.1 5 1.2 7-6.2-3.3-6.2 3.3 1.2-7-5.1-5 7-.9z"/></svg></button>
           </div>
           <p id="feedback-status" class="feedback-status" role="status" aria-live="polite" hidden></p>
           <form id="feedback-form" hidden>
@@ -151,6 +167,31 @@
   let CHAT_SHARE_ELIGIBLE = false;
   let SHARING_PROMPT_SEEN_THIS_SESSION = false;
   const SHARING_PROMPT_KEY = "crack-the-case:sharing-prompt-v1";
+  const REVIEW_RECEIPTS_KEY = "crack-the-case:review-receipts-v1";
+  let REVIEW_OPTED_OUT = false;
+  let REVIEW_NOTICE_PRESENTED = false;
+  function reviewDefaultEnabled(){
+    if (REVIEW_OPTED_OUT || !PLAYTEST_STORAGE_READY || !PLAYTEST_ALL_CASES_READY) return false;
+    try {
+      if (localStorage.getItem(SHARING_PROMPT_KEY) === "declined") return false;
+      localStorage.setItem(REVIEW_RECEIPTS_KEY, localStorage.getItem(REVIEW_RECEIPTS_KEY) || "[]");
+      return true;
+    } catch { return false; }
+  }
+  function reviewReceipts(){ try { const v=JSON.parse(localStorage.getItem(REVIEW_RECEIPTS_KEY)||"[]"); return Array.isArray(v)?v.filter(x=>typeof x==="string"):[]; } catch { return []; } }
+  function rememberReviewReceipt(token){ localStorage.setItem(REVIEW_RECEIPTS_KEY,JSON.stringify([...new Set([...reviewReceipts(),token])])); }
+  function forgetReviewReceipt(token){ try { localStorage.setItem(REVIEW_RECEIPTS_KEY,JSON.stringify(reviewReceipts().filter(t=>t!==token))); } catch {} }
+  function refreshReviewNotice(){
+    el("review-notice").hidden=!PLAYTEST_STORAGE_READY;
+    const enabled=reviewDefaultEnabled();
+    el("review-summary").textContent="Privacy";
+    el("review-state").textContent=enabled?"Save my chats: On":"Save my chats: Off";
+    el("review-description").textContent=PLAYTEST_ALL_CASES_READY?"We save game chats started here by default to help improve the moderator. People may review these chats, but they are not included in our AI-training exports. Please avoid sharing personal information.":"Default chat saving is disabled on this site. You may still delete previously saved chats.";
+    el("review-preference").disabled=!PLAYTEST_ALL_CASES_READY;
+    el("review-preference").textContent=enabled?"Turn off":"Turn on";
+    el("review-preference").setAttribute("aria-label",enabled?"Turn off chat saving":"Turn on chat saving");
+  }
+  function setReviewPreference(on){ REVIEW_OPTED_OUT=!on; try { localStorage.setItem(SHARING_PROMPT_KEY,on?"default_review":"declined"); } catch {} refreshReviewNotice(); }
   const CASE_OPENING_QUESTIONS = {
     'ms-001': 'What happened to this couple?',
     'ms-002': 'Why does the rain change his elevator ride?',
@@ -172,6 +213,7 @@
       PLAYTEST_STORAGE_READY=false;
       PLAYTEST_ALL_CASES_READY=false;
     }
+    refreshReviewNotice();
 
   }
 
@@ -181,8 +223,6 @@
     const active = !joined && eligible && PLAYTEST_STORAGE_READY && !!PLAYTEST_CONSENT_KEY;
     CHAT_SHARE_ELIGIBLE = active;
     el('playtest-opt-in-panel').hidden = true;
-    el('case-privacy').hidden = !active;
-    el('case-privacy').textContent = 'Chat sharing';
     el('playtest-opt-in').checked = false;
     el('playtest-opt-in').disabled = false;
     el('playtest-share-status').textContent = '';
@@ -210,8 +250,7 @@
         });
         if (ROOM_ID!==currentRoom) return;
         TRANSCRIPT_DELETE_TOKEN=out.deletion_token;
-        el('case-privacy').textContent = 'Stop sharing';
-        el('playtest-opt-in-panel').hidden = true;
+            el('playtest-opt-in-panel').hidden = true;
         try {
           if (!navigator.clipboard?.writeText) throw new Error('Clipboard unavailable');
           await navigator.clipboard.writeText(out.deletion_token);
@@ -228,12 +267,13 @@
     } else {
       if (TRANSCRIPT_DELETE_TOKEN) {
         try {
-          await deleteTranscript(TRANSCRIPT_DELETE_TOKEN);
+          const receipt=TRANSCRIPT_DELETE_TOKEN;
+          await deleteTranscript(receipt);
+          forgetReviewReceipt(receipt);
           if (ROOM_ID!==currentRoom) return;
           status.textContent='Shared messages deleted and sharing disabled.';
           TRANSCRIPT_DELETE_TOKEN=null;
-          el('case-privacy').textContent = 'Chat sharing';
-        } catch {
+              } catch {
           if (ROOM_ID!==currentRoom) return;
           el('playtest-opt-in').checked=true;
           status.textContent='Deletion could not be confirmed. Keep your receipt and retry.';
@@ -290,7 +330,7 @@
     el('landing-view').hidden = playing;
     el('game-view').hidden = !playing;
     closeSharingSheet();
-    if (!playing) { dismissStarterPrompt(); stopVoiceDictation(true); }
+    if (!playing) { dismissStarterPrompt(); stopVoiceDictation(true); if (PLAYTEST_STORAGE_READY) REVIEW_NOTICE_PRESENTED = true; }
     
     window.scrollTo({top:0,behavior:'instant'});
   }
@@ -351,28 +391,32 @@
     }
   }
 
+  let FEATURED_CASE_ID = null;
+
   function renderCaseLibrary(items){
     AVAILABLE_CASES = items;
     renderCombinedLibrary();
-    if (items.length){
-      // Pick from the published main-case catalog only. Avoid repeating the
-      // previous featured case in the same tab when alternatives exist.
-      let prior = '';
-      try { prior = sessionStorage.getItem('crack-the-case-last-featured') || ''; } catch {}
-      const eligible = items.length > 1 ? items.filter(item => item.id !== prior) : items;
-      const featured = eligible[Math.floor(Math.random() * eligible.length)];
-      try { sessionStorage.setItem('crack-the-case-last-featured', featured.id); } catch {}
-      CURRENT_MYSTERY = featured.id;
-      el('mystery-select').value = featured.id;
-      el('featured-number').textContent = displayCaseNumber(featured.id);
-      el('featured-title').textContent = featured.title;
-      el('featured-premise').textContent = featured.premise || 'Open this case to discover what happened.';
-      el('featured-difficulty').textContent = featured.difficulty || 'medium';
-      el('start-game').disabled = false;
-    } else {
+  }
+
+  function chooseFeaturedCase(){
+    const items = [...AVAILABLE_CASES, ...EXPERIMENTAL_CASES];
+    if (!items.length) {
+      FEATURED_CASE_ID = null;
       el('featured-title').textContent = 'No cases available';
       el('start-game').disabled = true;
+      return;
     }
+    let prior = '';
+    try { prior = sessionStorage.getItem('crack-the-case-last-featured') || ''; } catch {}
+    const eligible = items.length > 1 ? items.filter(item => item.id !== prior) : items;
+    const featured = eligible[Math.floor(Math.random() * eligible.length)];
+    try { sessionStorage.setItem('crack-the-case-last-featured', featured.id); } catch {}
+    FEATURED_CASE_ID = featured.id;
+    el('featured-number').textContent = displayCaseNumber(featured.id);
+    el('featured-title').textContent = featured.title;
+    el('featured-premise').textContent = featured.premise || 'Open this case to discover what happened.';
+    el('featured-difficulty').textContent = featured.difficulty || 'medium';
+    el('start-game').disabled = false;
   }
 
   function renderExperimentalCases(items) {
@@ -382,8 +426,8 @@
 
   async function loadExperimentalCases(){
     try {
-      const items = await fetchJSON(API('/api/experimental_mysteries'));
-      renderExperimentalCases(items.filter(m => ['ex-001', 'ex-002'].includes(m.id)));
+      const items = await fetchJSON(API('/api/experimental_mysteries?include_premise=true'));
+      renderExperimentalCases(items.filter(m => ['ex-001', 'ex-004', 'ex-005', 'ex-006', 'ex-007'].includes(m.id)));
     } catch {
       // The original case library remains usable if extra cases are unavailable.
       renderExperimentalCases([]);
@@ -597,7 +641,7 @@
       data = await fetchJSON(API('/api/create_room'), {
         method:'POST',
         headers:{'Content-Type':'application/json'},
-        body: JSON.stringify({mystery_id})
+        body: JSON.stringify({mystery_id, transcript_capture:(REVIEW_NOTICE_PRESENTED && reviewDefaultEnabled())?"default_notice_v1":"off"})
       });
     } catch (error){
       showRequestError(error, 'start the game');
@@ -621,6 +665,18 @@
     showCasePremise(data.premise);
     el('case-result-share').hidden = true;
     resetPlaytestConsent(CURRENT_MYSTERY);
+    if (data.playtest_deletion_token) {
+      TRANSCRIPT_DELETE_TOKEN=data.playtest_deletion_token;
+      try { rememberReviewReceipt(TRANSCRIPT_DELETE_TOKEN); }
+      catch {
+        // No chat has been sent yet. If deletion is unavailable, abandon this
+        // empty room and open a new one with capture explicitly disabled.
+        setReviewPreference(false);
+        try { await deleteTranscript(TRANSCRIPT_DELETE_TOKEN); TRANSCRIPT_DELETE_TOKEN=null; }
+        catch { return createRoom(mystery_id); }
+      }
+      el("playtest-opt-in").checked=!!TRANSCRIPT_DELETE_TOKEN;
+      }
     updateCaseHeading();
     showView('game');
     LIBRARY_CASE_ID = mystery_id;
@@ -673,7 +729,6 @@
     SOLUTION_MODE = false;
     QUESTIONS_ASKED += 1;
     addMsg('bot', data.reply);
-    if (QUESTIONS_ASKED === 1 && !data.solved) maybeOfferSharingSheet();
     if (data.solved) {
       setChatEnabled(false);
       document.getElementById('share').style.display = 'inline-block';
@@ -870,9 +925,9 @@
   el('join-room')?.addEventListener('click', () => joinRoom(el('join-code').value));
   el('room-share')?.addEventListener('click', shareRoom);
   el('case-share')?.addEventListener('click', shareLibraryCase);
-  el('start-game')?.addEventListener('click', () => createRoom(el('mystery-select')?.value || CURRENT_MYSTERY));
+  el('start-game')?.addEventListener('click', () => { if (FEATURED_CASE_ID) createRoom(FEATURED_CASE_ID); });
   // el('new-room')?.addEventListener('click', () => createRoom(CURRENT_MYSTERY));
-  // Browser speech-to-text dictation. No auto-send; permission and processing
+  // Preview-only browser dictation. No auto-send; permission and processing
   // are governed by the browser speech provider, not the game backend.
   const SpeechRecognitionType = window.SpeechRecognition || window.webkitSpeechRecognition;
   const voiceButton = el('voice-dictate');
@@ -1082,9 +1137,6 @@
     el('share-sheet-overlay').hidden = false;
     el('share-sheet-no').focus();
   }
-  function maybeOfferSharingSheet() {
-    if (!sharingPromptHasBeenSeen() && CHAT_SHARE_ELIGIBLE) openSharingSheet();
-  }
   function declineSharingSheet() {
     markSharingPromptSeen('declined');
     closeSharingSheet();
@@ -1113,12 +1165,22 @@
       el('share-sheet-no').disabled = false;
     }
   });
-  el('case-privacy').addEventListener('click', async () => {
-    if (TRANSCRIPT_DELETE_TOKEN) {
-      if (!confirm('Stop sharing this case? Shared messages will also be deleted.')) return;
-      el('playtest-opt-in').checked = false;
-      await togglePlaytestConsent();
-    } else openSharingSheet();
+  el('review-preference').addEventListener('click', async () => {
+    const on=!reviewDefaultEnabled(); setReviewPreference(on);
+    if(!on && TRANSCRIPT_DELETE_TOKEN){ el('playtest-opt-in').checked=false; await togglePlaytestConsent(); }
+    el('review-settings-status').textContent=on?' Future game chats will be saved.':' Future game chats will not be saved.';
+  });
+  el('review-delete-saved').addEventListener('click', async () => {
+    setReviewPreference(false);
+    const status=el('review-settings-status');
+    const receipts=[...new Set([...reviewReceipts(),...(TRANSCRIPT_DELETE_TOKEN?[TRANSCRIPT_DELETE_TOKEN]:[])])];
+    let failed=0;
+    for(const token of receipts){
+      try { await deleteTranscript(token); forgetReviewReceipt(token); if(TRANSCRIPT_DELETE_TOKEN===token) TRANSCRIPT_DELETE_TOKEN=null; }
+      catch { failed++; }
+    }
+    el('playtest-opt-in').checked=!!TRANSCRIPT_DELETE_TOKEN;
+    status.textContent=failed?' Some chats could not be deleted. Please retry.':' Saved chats deleted; future chat saving is off.';
   });
 
   // Mobile keyboards can shrink AND pan the visual viewport without resizing
@@ -1149,6 +1211,7 @@
     await loadPlaytestStatus();
     await loadMysteries();
     await loadExperimentalCases();
+    chooseFeaturedCase();
     const params = new URLSearchParams(location.search);
     const invitedCode = params.get('room');
     const caseId = params.get('case');

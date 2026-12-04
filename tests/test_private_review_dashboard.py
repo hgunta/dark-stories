@@ -11,7 +11,7 @@ class FakeReviewStore:
                 "solved_rate":.5,"shared_sessions":1,"reviewed_turns":self.db.reviews}
     def feedback_notes(self):
         return [{"case_id":"ex-002","rating":2,"issue":"incorrect_answer",
-                 "note":"The response was confusing.","submitted_at":None}]
+                 "note":"The answer felt inconsistent.","submitted_at":None}]
     def sessions(self):
         return [{"id":self.db.sid,"case_id":"ex-001","revision":"preview",
                  "started_at":"2026-11-12T12:00:00+00:00","finished_at":None,

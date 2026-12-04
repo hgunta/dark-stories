@@ -1,0 +1,59 @@
+{
+  "mystery_id": "ex-005",
+  "title": "The Music That Stopped Too Soon",
+  "premise_public": "In the middle of a circus performance, the band suddenly stops playing. Moments later, a woman dies. Nobody attacks her, and the music itself cannot hurt anyone. How could ending a tune at the wrong moment lead to her death?",
+  "solution_summary": "A blindfolded tightrope walker relied on the music ending to tell her she had reached safety; it stopped early and she stepped off too soon.",
+  "minimum_solution": "A tightrope walker who could not see the platform relied on the music stopping as her signal to step off. It ended too early, so she fell. No rehearsal or previous performance needs to be established.",
+  "facts": [
+    {
+      "text": "The performer was a blindfolded tightrope walker.",
+      "required": true
+    },
+    {
+      "text": "She used the end of the music as the signal that she had reached the platform.",
+      "required": true
+    },
+    {
+      "text": "The music ended prematurely.",
+      "required": true
+    },
+    {
+      "text": "She stepped off before reaching the platform and fell.",
+      "required": true
+    },
+    {
+      "text": "Whether the act was rehearsed, how often it was performed, and why the band stopped early are unspecified. Rehearsal is not part of the solution and must not be treated as a clue or requirement.",
+      "required": false
+    }
+  ],
+  "acceptable_solutions": [
+    "A blindfolded tightrope walker relied on the music ending to tell her she had reached safety; it stopped early and she stepped off too soon.",
+    "The band stopped before the performer reached the end, so she mistook the cue for the platform and fell.",
+    "She couldn't see the platform and trusted a musical cue that came too early."
+  ],
+  "hints": [
+    "The music was part of the way the performer knew when to act.",
+    "She could not rely on seeing her surroundings during the act."
+  ],
+  "forbidden_reveals": [
+    "tightrope",
+    "blindfold",
+    "platform",
+    "high wire",
+    "step off",
+    "walk off",
+    "cue"
+  ],
+  "metadata": {
+    "difficulty": "medium",
+    "tags": [
+      "causal-chain",
+      "timing"
+    ],
+    "source_credit": {
+      "name": "Turtle Noir lateral thinking puzzle collection, #8",
+      "url": "https://turtlenoir.com/blog/lateral-thinking-puzzles-with-answers/"
+    },
+    "preview_pilot": true
+  }
+}

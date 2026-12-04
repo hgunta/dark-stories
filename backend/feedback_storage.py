@@ -13,7 +13,7 @@ import sqlite3
 
 from .feedback import ISSUES
 
-_MYSTERY = re.compile(r"ms-[0-9]{3,8}\Z")
+_MYSTERY = re.compile(r"(?:ms|ex)-[0-9]{3,8}\Z")
 _RETENTION_DAYS = 30
 
 
@@ -51,7 +51,8 @@ class SQLiteFeedbackStore:
             db.execute("PRAGMA user_version = 1")
 
     def submit(self, room_id, mystery_id, rating, issue, note=""):
-        # This legacy aggregate-only store deliberately does not persist free text.
+        if note:
+            return "unsupported"  # This structured-only store must never save free text.
         if not isinstance(room_id, str) or not room_id or len(room_id) > 128:
             raise ValueError("invalid room identifier")
         if not isinstance(mystery_id, str) or not _MYSTERY.fullmatch(mystery_id):
@@ -72,6 +73,26 @@ class SQLiteFeedbackStore:
                 (room_digest, mystery_id, rating, issue, created_at)
                 VALUES (?, ?, ?, ?, ?)""", (digest, mystery_id, rating, issue, now))
         return "created"
+
+    def add_details(self, room_id, rating, issue, note=""):
+        """Attach a structured issue once without retaining free text."""
+        if note:
+            return "unsupported"
+        if not isinstance(room_id, str) or not room_id or len(room_id) > 128:
+            raise ValueError("invalid room identifier")
+        if type(rating) is not int or not 1 <= rating <= 5 or issue not in ISSUES:
+            raise ValueError("invalid feedback")
+        if issue == "none":
+            return "missing"
+        with self._connect() as db:
+            db.execute("BEGIN IMMEDIATE")
+            salt = db.execute("SELECT value FROM feedback_meta WHERE key = 'salt'").fetchone()
+            if salt is None:
+                raise ValueError("uninitialized feedback database")
+            digest = hmac.new(bytes.fromhex(salt[0]), room_id.encode("utf-8"), hashlib.sha256).hexdigest()
+            result = db.execute("UPDATE feedback SET issue = ? WHERE room_digest = ? AND rating = ? AND issue = 'none'",
+                                (issue, digest, rating))
+            return "updated" if result.rowcount == 1 else "missing"
 
     def count(self):
         with self._connect(readonly=True) as db:

@@ -176,3 +176,17 @@ def test_normal_production_startup_still_defaults_to_memory(isolated_app):
     # app.py imports feedback using its historical top-level module path.
     from feedback import FeedbackStore
     assert isinstance(isolated_app.feedback_store, FeedbackStore)
+
+def test_sqlite_structured_followup_and_no_free_text(client, create_room, isolated_app, store, monkeypatch):
+    monkeypatch.setattr(isolated_app, "feedback_store", store)
+    room = create_room()
+    client.post("/api/reveal", json={"room_id": room["room_id"], "text": "/reveal"})
+    req = {"room_id": room["room_id"], "rating": 4}
+    assert client.post("/api/feedback", json={**req, "note": "private"}).status_code == 422
+    assert store.count() == 0
+    assert client.post("/api/feedback", json=req).status_code == 201
+    detail = {**req, "issue": "other"}
+    assert client.post("/api/feedback/details", json={**detail, "note": "private"}).status_code == 422
+    assert client.post("/api/feedback/details", json=detail).status_code == 200
+    assert client.post("/api/feedback/details", json=detail).status_code == 409
+    assert store.summarize()["issues"] == {"other": 1}

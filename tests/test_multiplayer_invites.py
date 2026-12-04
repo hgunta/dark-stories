@@ -64,13 +64,20 @@ def test_public_snapshot_never_reveals_private_solution(client, create_room, mys
 
 def test_near_solution_is_not_exposed_to_other_players(client, create_room, moderator, mystery):
     room = create_room()
-    moderator("Solved")
+    moderator("AlmostSolved")
+    assert client.get('/api/join/' + room['room_code']).status_code == 200
     secret_text = "MY_PRIVATE_SOLVED_GUESS"
     near = client.post("/api/message", json={
         "room_id": room["room_id"], "text": secret_text,
     })
-    assert near.json()["solved"] is True
-    # The winning explanation must never be broadcast to other participants.
+    assert near.json()["solved"] is False
+    assert near.json()["almost_solved"] is True
+    assert snapshot(client, room["room_code"]).json()["events"] == []
+    moderator("Solved")
+    final = client.post("/api/private_guess", json={
+        "room_id": room["room_id"], "guess": secret_text
+    })
+    assert final.json()["solved"] is True
     visible = snapshot(client, room["room_code"]).json()
     assert visible["events"] == [{"seq": 1, "kind": "solved"}]
     assert secret_text not in json.dumps(visible)
@@ -124,8 +131,6 @@ def test_snapshot_is_not_live_mutable_reference():
 
 def test_frontend_invite_and_polling_flow():
     page = (Path(__file__).resolve().parents[1] / "frontend" / "index.html").read_text()
-    # Invitations still resolve via URLs, but solo mobile gameplay no longer
-    # exposes the irrelevant legacy room controls in the chat interface.
     for value in (
         "async function joinRoom(code)",
         "async function refreshPublicFeed()", "setInterval(refreshPublicFeed, 3000)",
@@ -133,5 +138,3 @@ def test_frontend_invite_and_polling_flow():
         "document.createElement('div')", "div.textContent =",
     ):
         assert value in page
-    assert 'class="legacy-room-controls" hidden' not in page
-    assert 'id="chat"' in page

@@ -1,0 +1,54 @@
+{
+  "mystery_id": "ex-007",
+  "title": "The Silent Hotel Call",
+  "premise_public": "A woman at a hotel has been unable to sleep because of a disturbance from the room next door. She calls that room, waits until someone answers, and hangs up without saying a word. Minutes later, she's asleep. Why did the silent call work?",
+  "solution_summary": "The neighboring guest was snoring; the phone call woke them and stopped the noise long enough for the woman to fall asleep.",
+  "minimum_solution": "The neighboring guest was snoring; the phone call woke them and stopped the noise long enough for the woman to fall asleep.",
+  "facts": [
+    {
+      "text": "The disturbance was the neighboring guest's snoring.",
+      "required": true
+    },
+    {
+      "text": "The phone ringing woke the neighbor.",
+      "required": true
+    },
+    {
+      "text": "Waking interrupted the snoring, allowing the caller to sleep.",
+      "required": true
+    },
+    {
+      "text": "The caller hung up without speaking.",
+      "required": false
+    }
+  ],
+  "acceptable_solutions": [
+    "The neighboring guest was snoring; the phone call woke them and stopped the noise long enough for the woman to fall asleep.",
+    "She called to wake the snorer, not to have a conversation.",
+    "The ringing interrupted her neighbor's snoring, so she could get to sleep."
+  ],
+  "hints": [
+    "The call accomplished something without a conversation.",
+    "Consider what the person in the next room was doing just before the phone rang."
+  ],
+  "forbidden_reveals": [
+    "snore",
+    "snoring",
+    "snorer",
+    "wake",
+    "woke",
+    "asleep next door"
+  ],
+  "metadata": {
+    "difficulty": "easy",
+    "tags": [
+      "everyday",
+      "nonviolent"
+    ],
+    "source_credit": {
+      "name": "KraftyLab lateral thinking puzzle collection, #9",
+      "url": "https://www.kraftylab.com/blog/lateral-thinking-puzzles"
+    },
+    "preview_pilot": true
+  }
+}

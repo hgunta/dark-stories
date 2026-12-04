@@ -69,13 +69,18 @@ app.state.playtest_store_for_review=playtest_store
 app.include_router(review_pages)
 app.include_router(review_api)
 
+# Only published cases can be opened through the public API.
+BETA_ORIGINAL_CASE_IDS = frozenset({"ms-001", "ms-002", "ms-003"})
+BETA_ALL_CASE_IDS = BETA_ORIGINAL_CASE_IDS | EXPERIMENTAL_IDS
+
+def _all_case_collection_enabled():
+    # Preserve production's explicit deployment-level privacy switch.
+    return os.getenv("DARK_STORIES_BETA_COLLECT_ALL", "false").lower() == "true"
+
 def _playtest_case_enabled(case_id):
-    # Experimental cases always eligible on preview. Main-case retention
-    # only activates with a production-specific explicit configuration flag.
-    return (case_id in EXPERIMENTAL_IDS or (
-        os.getenv("DARK_STORIES_BETA_COLLECT_ALL","false").lower()=="true"
-        and case_id in BETA_ORIGINAL_CASE_IDS
-    ))
+    return case_id in EXPERIMENTAL_IDS or (
+        _all_case_collection_enabled() and case_id in BETA_ORIGINAL_CASE_IDS
+    )
 
 def _playtest_record(room, kind, player_text, label, moderator_text=""):
     sid = room.get("playtest_session")
@@ -85,9 +90,10 @@ def _playtest_record(room, kind, player_text, label, moderator_text=""):
         room["playtest_ordinal"] = room.get("playtest_ordinal",0)+1
         ordinal = room["playtest_ordinal"]
         opted = room.get("playtest_consented",False) and not room.get("playtest_multiplayer",False)
+        extra = {"default_review": True} if room.get("playtest_default_review") else {}
     try:
         playtest_store.record(sid,ordinal,kind,player_text,label,
-                              consent_on=opted,moderator_text=moderator_text)
+                              consent_on=opted,moderator_text=moderator_text,**extra)
     except Exception:
         # Collection may not change gameplay or leak user input into logs.
         pass
@@ -186,6 +192,9 @@ def find_room(room_id=None, room_code=None, *, touch=True):
 
 class CreateRoomReq(BaseModel):
     mystery_id: str = "ms-001"
+    # Old clients and direct API callers remain capture-off by default.
+    # The preview browser explicitly selects the versioned notice flow.
+    transcript_capture: Literal["off", "default_notice_v1"] = "off"
 
 class RoomResp(BaseModel):
     room_id: str         # internal id (unchanged)
@@ -194,13 +203,14 @@ class RoomResp(BaseModel):
     title: str
     # Returned only to the original experimental-room creator.
     playtest_consent_key: str | None = None
+    playtest_deletion_token: str | None = None
 
 class MsgReq(BaseModel):
     # Accept either room_id OR room_code (clients can use whichever they have)
     room_id: str | None = None
     room_code: str | None = None
     text: str
-    # Next-chat-message theory attempt from Solve case.
+    # Set by the same chat composer when the player clicks Solve case.
     solution_attempt: bool = False
 
 class JoinResp(BaseModel):
@@ -280,13 +290,13 @@ def neon_status():
 @app.get("/api/playtest/status", include_in_schema=False)
 def playtest_status():
     if playtest_store is None:
-        return {"enabled":False,"all_cases":False}
+        return {"enabled":False, "all_cases":False}
     try:
         playtest_store.initialize()
-        return {"enabled":True,"all_cases": os.getenv("DARK_STORIES_BETA_COLLECT_ALL","false").lower()=="true"}
+        return {"enabled":True, "all_cases":_all_case_collection_enabled()}
     except Exception:
         # Never expose database credentials or errors to public clients.
-        return {"enabled":False,"all_cases":False}
+        return {"enabled":False, "all_cases":False}
 
 @app.post("/api/playtest/consent", include_in_schema=False)
 def playtest_consent(req: PlaytestConsentReq):
@@ -393,13 +403,13 @@ def grounded_discovery_indices(mystery_id: str, question: str, candidate_indices
 
 @app.post("/api/create_room", response_model=RoomResp, response_model_exclude_none=True)
 def create_room(req: CreateRoomReq):
-    if req.mystery_id not in BETA_ALL_CASE_IDS:
-        analytics_recorder.error("create", "unknown_mystery", analytics_mode())
-        raise HTTPException(404, "Mystery not found")
     allowed, retry_after = request_limiter.allow_create()
     if not allowed:
         raise HTTPException(429, "Too many new games. Please try again shortly.",
                             headers={"Retry-After": str(retry_after)})
+    if req.mystery_id not in BETA_ALL_CASE_IDS:
+        analytics_recorder.error("create", "unknown_mystery", analytics_mode())
+        raise HTTPException(404, "Mystery not found")
     try:
         m = load_mystery(req.mystery_id)
     except FileNotFoundError:
@@ -430,11 +440,11 @@ def create_room(req: CreateRoomReq):
             "next_public_seq": 1,
         }
         CODE_MAP[code] = rid
-    # Structured metrics are recorded only for preview experimental cases.
-    # A storage outage must never prevent opening a case. Feedback will
-    # explicitly fail rather than pretending to be durable if no DB session.
+    # A storage outage must not block opening a published case.
+    # Default review additionally requires the existing production flag.
     room=ROOMS[rid]
-    if _playtest_case_enabled(m["mystery_id"]):
+    if _playtest_case_enabled(m["mystery_id"]) and (
+            playtest_store is not None or m["mystery_id"] in EXPERIMENTAL_IDS):
         room["playtest_session"]=None
         room["playtest_consent_key"]=secrets.token_urlsafe(32)
         room["playtest_ordinal"]=0
@@ -446,9 +456,20 @@ def create_room(req: CreateRoomReq):
                     m["mystery_id"],os.getenv("RENDER_GIT_COMMIT","preview-unknown")[:40])
             except Exception:
                 pass
+    deletion_token = None
+    if (_all_case_collection_enabled() and req.transcript_capture == "default_notice_v1"
+            and room.get("playtest_session") and playtest_store is not None):
+        try:
+            deletion_token = playtest_store.consent(room["playtest_session"], capture_basis="default_notice_v1")
+            room["playtest_default_review"] = True
+            room["playtest_consented"] = True  # legacy internal capture flag, not evidence of consent
+        except Exception:
+            # Capture fails closed; a storage failure never prevents play.
+            pass
     analytics_recorder.start(ROOMS[rid], analytics_mode())
     return RoomResp(room_id=rid, room_code=code, premise=m["premise_public"], title=m["title"],
-                    playtest_consent_key=room.get("playtest_consent_key"))
+                    playtest_consent_key=room.get("playtest_consent_key"),
+                    playtest_deletion_token=deletion_token)
 
 @app.get("/api/join/{room_code}", response_model=JoinResp)
 def join(room_code: str):
@@ -489,11 +510,6 @@ def room_state(room_code: str):
         return public_snapshot(room)
 
 
-# Public-beta allowlist: older draft cases remain in the source repository
-# for editorial work, but cannot be listed or started through public APIs.
-BETA_ORIGINAL_CASE_IDS = frozenset({"ms-001", "ms-002", "ms-003"})
-BETA_ALL_CASE_IDS = BETA_ORIGINAL_CASE_IDS | EXPERIMENTAL_IDS
-
 def list_mysteries() -> List[dict]:
     mdir = (Path(__file__).resolve().parent / "mysteries")
     items = []
@@ -510,20 +526,23 @@ def list_mysteries() -> List[dict]:
 def api_mysteries(include_premise: bool = False):
     items = list_mysteries()
     if include_premise:
-        # Only an already-public story premise; no solutions or private facts.
+        # The public story text is safe; solutions and private facts remain hidden.
         for item in items:
             item["premise"] = load_mystery(item["id"])["premise_public"]
     return items
 
 @app.get("/api/experimental_mysteries", include_in_schema=False)
-def api_experimental_mysteries():
-    # Only title/metadata: canonical solutions stay server-side in game rooms.
+def api_experimental_mysteries(include_premise: bool = False):
+    # Public premises are opt-in; canonical solutions stay server-side.
     cases = []
     for mid in sorted(EXPERIMENTAL_IDS):
         m = load_mystery(mid)
-        cases.append({"id": mid, "title": m["title"],
-                      "difficulty": m.get("metadata", {}).get("difficulty", "medium"),
-                      "tags": ["experimental"]})
+        item = {"id": mid, "title": m["title"],
+                "difficulty": m.get("metadata", {}).get("difficulty", "medium"),
+                "tags": ["experimental"]}
+        if include_premise:
+            item["premise"] = m["premise_public"]
+        cases.append(item)
     return cases
 
 def get_room_by_selector(room_id: str | None, room_code: str | None):
@@ -538,22 +557,21 @@ def submit_feedback(req: FeedbackReq):
     if not room["state"]["solved"]:
         raise HTTPException(409, "Finish the mystery before rating it")
     mid=room["mystery"]["mystery_id"]
-    # A temporary local rating for a case without a research DB must not
-    # collide with a main-case rating in deterministic test rooms.
-    rating_key = ("additional:" + req.room_id) if mid in EXPERIMENTAL_IDS else req.room_id
-    if _playtest_case_enabled(mid) and playtest_store is not None and room.get("playtest_session"):
-        sid=room["playtest_session"]
+    if _playtest_case_enabled(mid) and playtest_store is not None:
+        sid=room.get("playtest_session")
+        if not sid or playtest_store is None:
+            raise HTTPException(503,"Durable experimental feedback is unavailable.")
         try:
             result=playtest_store.feedback(sid,req.rating,req.issue,req.note)
         except Exception:
-            raise HTTPException(503,"Durable feedback is unavailable.") from None
+            raise HTTPException(503,"Durable experimental feedback is unavailable.") from None
     else:
-        # No chat storage configured? Still accept an ephemeral star rating.
-        # Never imply the rating is durably saved or silently collect chat text.
         try:
-            result=feedback_store.submit(rating_key,mid,req.rating,req.issue,req.note)
+            result=feedback_store.submit(req.room_id,mid,req.rating,req.issue,req.note)
         except (sqlite3.Error,OSError):
             raise HTTPException(503,"Feedback temporarily unavailable") from None
+    if result == "unsupported":
+        raise HTTPException(422, "This feedback store accepts ratings and issue categories only")
     if result == "duplicate":
         raise HTTPException(409, "Feedback already submitted for this game")
     if result == "full":
@@ -572,18 +590,21 @@ def submit_feedback_details(req: FeedbackReq):
     if req.issue == "none" and not req.note.strip():
         raise HTTPException(422, "Provide feedback to submit")
     mid = room["mystery"]["mystery_id"]
-    rating_key = ("additional:" + req.room_id) if mid in EXPERIMENTAL_IDS else req.room_id
-    if _playtest_case_enabled(mid) and playtest_store is not None and room.get("playtest_session"):
-        sid = room["playtest_session"]
+    if _playtest_case_enabled(mid) and playtest_store is not None:
+        sid = room.get("playtest_session")
+        if not sid or playtest_store is None:
+            raise HTTPException(503, "Feedback temporarily unavailable")
         try:
             result = playtest_store.feedback_details(sid,req.rating,req.issue,req.note)
         except Exception:
             raise HTTPException(503, "Feedback temporarily unavailable") from None
     else:
         try:
-            result = feedback_store.add_details(rating_key,req.rating,req.issue,req.note)
+            result = feedback_store.add_details(req.room_id,req.rating,req.issue,req.note)
         except (sqlite3.Error,OSError):
             raise HTTPException(503, "Feedback temporarily unavailable") from None
+    if result == "unsupported":
+        raise HTTPException(422, "This feedback store accepts ratings and issue categories only")
     if result != "updated":
         raise HTTPException(409, "Rating required or feedback already submitted")
     return {"status": "received"}
@@ -963,8 +984,8 @@ def message(req: MsgReq):
         if is_required(f)
     }
 
-    # Facts are evidence, not proof of a causal explanation. A model can map
-    # indices too eagerly, so completing them must NEVER auto-end a mystery.
+    # For cases without a curated discovery chain, fact coverage only signals
+    # progress; causal theories still use the independent semantic judge.
     facts_complete = bool(required_idxs and required_idxs.issubset(st["confirmed_true"]))
 
     invalid_label = label not in ALLOWED

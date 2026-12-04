@@ -4,7 +4,7 @@ from openai import OpenAI
 
 MYSTERY_DIR = Path(__file__).resolve().parent / "mysteries"
 EXPERIMENTAL_DIR = Path(__file__).resolve().parent / "experimental_mysteries"
-EXPERIMENTAL_IDS = frozenset({"ex-001", "ex-002"})
+EXPERIMENTAL_IDS = frozenset({"ex-001", "ex-004", "ex-005", "ex-006", "ex-007"})
 
 def load_mystery(mid: str):
     # Preview-only cases are explicitly allowlisted and stored apart from the

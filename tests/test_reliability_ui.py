@@ -13,8 +13,9 @@ def test_frontend_has_safe_retry_paths():
     assert "showRequestError(error, 'get a hint');" in html
     assert "showRequestError(error, 'reveal the solution');" in html
     # Keep the chat visible until a new room is actually created.
-    # Do not clear an existing conversation when room creation fails.
-    assert html.index("resetChatTranscript();", html.index("async function createRoom")) > html.index("data = await fetchJSON(API('/api/create_room')")
+    create = html.split("async function createRoom(mystery_id)", 1)[1]
+    assert create.index("resetChatTranscript();") > create.index("data = await fetchJSON(API('/api/create_room')")
+    assert create.index("resetChatTranscript();") > create.index("showRequestError(error, 'start the game');")
 
 
 def test_frontend_does_not_display_exception_text():

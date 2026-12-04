@@ -8,15 +8,16 @@ def test_experimental_cases_are_separate_from_main_library(client):
     experimental = client.get("/api/experimental_mysteries")
     assert experimental.status_code == 200
     items = experimental.json()
-    assert [x["id"] for x in items] == ["ex-001", "ex-002"]
-    assert {x["title"] for x in items} == {"The Fifth Name", "The Rehearsal Note"}
+    assert [x["id"] for x in items] == ["ex-001", "ex-004", "ex-005", "ex-006", "ex-007"]
+    assert "The Fifth Name" in {x["title"] for x in items}
+    assert "The Rehearsal Note" not in {x["title"] for x in items}
     assert all("experimental" in x["tags"] for x in items)
     assert all("solution" not in str(x).lower() for x in items)
 
-def test_both_experiments_create_and_reveal(client, create_room):
-    for mid in ("ex-001", "ex-002"):
+def test_all_published_experiments_create_and_reveal(client, create_room):
+    for mid in ("ex-001", "ex-004", "ex-005", "ex-006", "ex-007"):
         room = create_room(mid)
-        assert room["title"] in ("The Fifth Name","The Rehearsal Note")
+        assert room["title"] and room["title"] != "The Rehearsal Note"
         assert room["premise"]
         assert "solution_summary" not in room
         result = client.post("/api/reveal",json={"room_id":room["room_id"],"text":"/reveal"})
@@ -26,7 +27,7 @@ def test_both_experiments_create_and_reveal(client, create_room):
 
 def test_correct_full_theory_ends_experiment(client, create_room):
     from game import load_mystery
-    for mid in ("ex-001", "ex-002"):
+    for mid in ("ex-001", "ex-004", "ex-005", "ex-006", "ex-007"):
         room = create_room(mid)
         first = load_mystery(mid)["acceptable_solutions"][0]
         result = client.post("/api/private_guess",json={
@@ -60,6 +61,6 @@ def test_additional_stories_join_the_normal_case_library():
     assert "renderExperimentalCases(items)" in html
     assert "function renderCombinedLibrary()" in html
     assert "const items = [...AVAILABLE_CASES, ...EXPERIMENTAL_CASES]" in html
-    assert "card.className = 'case-tile'" in html
+    assert "card.className = 'case-tile file-folder'" in html
     assert "createRoom(item.id)" in html
     assert "el('case-grid').innerHTML" not in html

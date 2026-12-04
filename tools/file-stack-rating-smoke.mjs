@@ -35,7 +35,7 @@ try {
   check(await cards.count()===8,'need eight file-folder tabs');
   for(let i=0;i<8;i++){
     const card=cards.nth(i);
-    check((await card.locator('.case-number').textContent()).includes('00'+(i+1)),
+    check((await card.locator('.case-number').textContent()).trim() === ['CASE 001','CASE 002','CASE 003','CASE 004','CASE 007','CASE 008','CASE 009','CASE 010'][i],
       'folder tab incorrect',{index:i});
     check(await card.locator('.case-title').count()===1,'folder title missing');
   }

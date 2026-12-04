@@ -1,0 +1,50 @@
+name: Live production release smoke
+on:
+  push:
+    branches: [qa/live-production-release-84]
+    paths: ['.github/workflows/live-production-release-smoke.yml']
+permissions:
+  contents: read
+jobs:
+  live:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - name: Public site and published cases
+        run: |
+          python - <<'PY'
+          import json, urllib.request, urllib.error
+          root = 'https://dark-stories-8frx.onrender.com'
+          def request(path, data=None, expected=200, html=False):
+              body = None if data is None else json.dumps(data).encode()
+              req = urllib.request.Request(root+path, data=body, headers={'Content-Type':'application/json','User-Agent':'CrackTheCase-ReleaseSmoke/1.0'})
+              try:
+                  with urllib.request.urlopen(req, timeout=30) as res:
+                      assert res.status == expected, (path, res.status)
+                      raw = res.read()
+              except urllib.error.HTTPError as e:
+                  assert e.code == expected, (path, e.code)
+                  raw = e.read()
+              return raw.decode() if html else json.loads(raw)
+          page = request('/', html=True)
+          assert 'Crack the Case' in page and 'id="rating-stars"' in page and 'id="voice-dictate"' in page and 'id="review-notice"' in page
+          css = request('/static/case-stamp.css', html=True)
+          assert 'Jersey 15' in css
+          print('PASS public homepage and updated stylesheet')
+          original = request('/api/mysteries')
+          extra = request('/api/experimental_mysteries')
+          assert {x['id'] for x in original} == {'ms-001','ms-002','ms-003'}
+          assert {x['id'] for x in extra} == {'ex-001','ex-004','ex-005','ex-006','ex-007'}
+          print('PASS exact eight published cases')
+          request('/api/create_room', {'mystery_id':'ex-002','transcript_capture':'off'}, expected=404)
+          print('PASS retired case blocked')
+          room = request('/api/create_room', {'mystery_id':'ms-001','transcript_capture':'off'})
+          assert room.get('room_id') and room.get('premise') and not room.get('playtest_deletion_token')
+          message = request('/api/message', {'room_id':room['room_id'],'text':'Are they two fish?'})
+          assert message.get('reply','').strip().lower().startswith('yes') and not message['solved']
+          hint = request('/api/hint', {'room_id':room['room_id'],'text':'/hint'})
+          assert hint['reply'].startswith('Hint 1:') and not hint['solved']
+          reveal = request('/api/reveal', {'room_id':room['room_id'],'text':'/reveal'})
+          assert reveal['solved'] and reveal['reply']
+          print('PASS live create, authored yes/no, hint and reveal; no transcript capture or paid model call intended')
+          PY

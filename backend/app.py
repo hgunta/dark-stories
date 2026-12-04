@@ -560,6 +560,8 @@ def submit_feedback(req: FeedbackReq):
             result=feedback_store.submit(req.room_id,mid,req.rating,req.issue,req.note)
         except (sqlite3.Error,OSError):
             raise HTTPException(503,"Feedback temporarily unavailable") from None
+    if result == "unsupported":
+        raise HTTPException(422, "This feedback store accepts ratings and issue categories only")
     if result == "duplicate":
         raise HTTPException(409, "Feedback already submitted for this game")
     if result == "full":
@@ -591,6 +593,8 @@ def submit_feedback_details(req: FeedbackReq):
             result = feedback_store.add_details(req.room_id,req.rating,req.issue,req.note)
         except (sqlite3.Error,OSError):
             raise HTTPException(503, "Feedback temporarily unavailable") from None
+    if result == "unsupported":
+        raise HTTPException(422, "This feedback store accepts ratings and issue categories only")
     if result != "updated":
         raise HTTPException(409, "Rating required or feedback already submitted")
     return {"status": "received"}

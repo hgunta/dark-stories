@@ -34,7 +34,7 @@ try {
   await page.locator('#start-game:not([disabled])').waitFor();
   if (!(await page.locator('footer #review-summary').isVisible()) || (await page.locator('#review-summary').textContent()).trim()!=='Privacy') throw Error('Expected a discreet footer privacy link');
   await page.locator('#review-summary').click();
-  if (!(await page.locator('#review-notice p').first().isVisible()) || !(await page.locator('#review-notice p').first().textContent()).includes('saved by default')) throw Error('Footer must disclose default review');
+  if (!(await page.locator('#review-notice p').first().isVisible()) || !(await page.locator('#review-notice p').first().textContent()).includes('We save game chats started here by default')) throw Error('Footer must disclose default review');
   if((await page.locator('#review-state').textContent()).trim()!=='Save my chats: On') throw Error('New players must see chat saving on');
   await page.locator('#review-summary').click();
   const title=await page.title();

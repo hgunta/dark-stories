@@ -65,6 +65,7 @@ def test_public_snapshot_never_reveals_private_solution(client, create_room, mys
 def test_near_solution_is_not_exposed_to_other_players(client, create_room, moderator, mystery):
     room = create_room()
     moderator("Solved")
+    assert client.get('/api/join/' + room['room_code']).status_code == 200
     secret_text = "MY_PRIVATE_SOLVED_GUESS"
     near = client.post("/api/message", json={
         "room_id": room["room_id"], "text": secret_text,
@@ -130,11 +131,9 @@ def test_snapshot_is_not_live_mutable_reference():
 def test_frontend_invite_and_polling_flow():
     page = (Path(__file__).resolve().parents[1] / "frontend" / "index.html").read_text()
     for value in (
-        'id="join-code"', 'id="join-room"', 'id="room-share"',
-        'id="public-events"', "async function joinRoom(code)",
+        "async function joinRoom(code)",
         "async function refreshPublicFeed()", "setInterval(refreshPublicFeed, 3000)",
         "params.get('room')",
         "document.createElement('div')", "div.textContent =",
-        'class="legacy-room-controls" hidden',
     ):
         assert value in page

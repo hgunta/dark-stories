@@ -429,11 +429,12 @@ def create_room(req: CreateRoomReq):
             "next_public_seq": 1,
         }
         CODE_MAP[code] = rid
-    # Structured metrics are recorded only for preview experimental cases.
-    # A storage outage must never prevent opening a case. Feedback will
-    # explicitly fail rather than pretending to be durable if no DB session.
+    # Original cases retain their legacy feedback path when playtest storage
+    # is not configured. Experimental cases and configured durable storage
+    # still fail closed rather than claiming to have saved data after an outage.
     room=ROOMS[rid]
-    if _playtest_case_enabled(m["mystery_id"]):
+    if _playtest_case_enabled(m["mystery_id"]) and (
+            playtest_store is not None or m["mystery_id"] in EXPERIMENTAL_IDS):
         room["playtest_session"]=None
         room["playtest_consent_key"]=secrets.token_urlsafe(32)
         room["playtest_ordinal"]=0
@@ -546,7 +547,7 @@ def submit_feedback(req: FeedbackReq):
     if not room["state"]["solved"]:
         raise HTTPException(409, "Finish the mystery before rating it")
     mid=room["mystery"]["mystery_id"]
-    if _playtest_case_enabled(mid):
+    if _playtest_case_enabled(mid) and (playtest_store is not None or mid in EXPERIMENTAL_IDS):
         sid=room.get("playtest_session")
         if not sid or playtest_store is None:
             raise HTTPException(503,"Durable experimental feedback is unavailable.")
@@ -577,7 +578,7 @@ def submit_feedback_details(req: FeedbackReq):
     if req.issue == "none" and not req.note.strip():
         raise HTTPException(422, "Provide feedback to submit")
     mid = room["mystery"]["mystery_id"]
-    if _playtest_case_enabled(mid):
+    if _playtest_case_enabled(mid) and (playtest_store is not None or mid in EXPERIMENTAL_IDS):
         sid = room.get("playtest_session")
         if not sid or playtest_store is None:
             raise HTTPException(503, "Feedback temporarily unavailable")

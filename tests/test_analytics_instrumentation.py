@@ -333,10 +333,11 @@ def test_answer_and_hint_callbacks_are_idempotent(recording, client, create_room
 
 def test_ai_timeout_is_a_bounded_error_code(recording, client, create_room, moderator):
     from openai import APITimeoutError
+    from httpx import Request
 
     room = create_room()
     completion = moderator()
-    completion.side_effect = APITimeoutError(request=Mock())
+    completion.side_effect = APITimeoutError(request=Request('POST', 'https://example.invalid'))
     response = post(client, room)
     assert response.status_code == 503
     assert response.json() == {"detail": "The moderator is unavailable. Please try again."}
@@ -365,7 +366,7 @@ def test_id_generation_failure_is_fail_open(recording, client, create_room, monk
 def test_no_new_public_routes_or_request_fields(recording, client):
     schema = client.get("/openapi.json").json()
     assert set(schema["paths"]) == {
-        "/api/create_room", "/api/join/{room_code}", "/api/room_state/{room_code}", "/api/mysteries", "/api/hint", "/api/reveal", "/api/message", "/api/private_guess", "/api/feedback"}
-    assert set(schema["components"]["schemas"]["MsgReq"]["properties"]) == {"room_id", "room_code", "text"}
-    assert set(schema["components"]["schemas"]["MsgResp"]["properties"]) == {"reply", "solved"}
+        "/api/create_room", "/api/join/{room_code}", "/api/room_state/{room_code}", "/api/mysteries", "/api/hint", "/api/reveal", "/api/message", "/api/private_guess", "/api/feedback", "/api/feedback/details"}
+    assert set(schema["components"]["schemas"]["MsgReq"]["properties"]) == {"room_id", "room_code", "text", "solution_attempt"}
+    assert set(schema["components"]["schemas"]["MsgResp"]["properties"]) == {"reply", "solved", "almost_solved"}
     assert rows(recording) == []

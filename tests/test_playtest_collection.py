@@ -89,7 +89,7 @@ def test_join_revokes_transcript_sharing(client,create_room,store):
     assert client.post("/api/playtest/consent",json={"room_id":room["room_id"],"consent_key":room["playtest_consent_key"]}).status_code==409
 
 def test_structured_feedback_is_durable_only_when_store_active(client,create_room,store):
-    room=create_room("ex-002")
+    room=create_room("ex-004")
     client.post("/api/hint",json={"room_id":room["room_id"],"text":"/hint"})
     assert store.sessions["anonymous-1"]["hints"]==1
     client.post("/api/reveal",json={"room_id":room["room_id"],"text":"/reveal"})
@@ -117,11 +117,12 @@ def test_no_enabled_store_fails_closed_for_experiment(client,create_room):
     client.post("/api/reveal",json={"room_id":room["room_id"],"text":"/reveal"})
     assert client.post("/api/feedback",json={"room_id":room["room_id"],"rating":5}).status_code==503
 
-def test_other_main_cases_still_use_existing_feedback(client,create_room,store):
+def test_main_cases_use_configured_durable_feedback(client,create_room,store):
     room=create_room("ms-001")
     client.post("/api/reveal",json={"room_id":room["room_id"],"text":"/reveal"})
     assert client.post("/api/feedback",json={"room_id":room["room_id"],"rating":4}).status_code==201
-    assert not store.sessions
+    assert store.sessions["anonymous-1"]["case"]=="ms-001"
+    assert store.sessions["anonymous-1"]["rating"]==4
 
 def test_text_redaction_is_bounded():
     from playtest_store import redact
@@ -155,9 +156,14 @@ def test_only_creator_can_opt_in(client,create_room,store):
         "room_id":room["room_id"],"consent_key":room["playtest_consent_key"]})
     assert valid.status_code==200
 
-def test_main_case_never_exposes_consent_key(client,create_room,store):
+def test_main_case_without_store_never_exposes_consent_key(client,create_room):
     room=create_room("ms-001")
     assert "playtest_consent_key" not in room
+
+def test_main_case_with_store_can_explicitly_enable_review(client,create_room,store):
+    room=create_room("ms-001")
+    assert client.post("/api/playtest/consent",json={"room_id":room["room_id"],"consent_key":room["playtest_consent_key"]}).status_code==200
+    assert store.consents=={"anonymous-1"}
 
 def test_full_ordered_opted_in_transcript_contains_moderator_replies_and_hints(client,create_room,store):
     room=create_room("ex-001")

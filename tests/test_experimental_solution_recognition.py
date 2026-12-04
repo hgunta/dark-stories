@@ -64,8 +64,10 @@ def test_minimum_solution_has_no_surname_password():
 def test_ui_shows_reward_and_rating():
     from pathlib import Path
     page=(Path(__file__).resolve().parents[1]/"frontend"/"index.html").read_text()
-    assert "Case complete. How satisfying was the reveal?" in page
-    assert "el('feedback-panel').hidden = false" in page
+    assert 'id="rating-stars"' in page
+    assert "function showCaseFeedback()" in page
+    assert "panel.hidden = false" in page
+    assert "el('chat').appendChild(panel)" in page
 
 def test_short_causal_theories_are_eligible_without_password_words():
     from game import looks_like_complete_theory_attempt

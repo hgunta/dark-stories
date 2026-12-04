@@ -6,6 +6,7 @@ const context=await browser.newContext({viewport:{width:390,height:760},isMobile
 const page=await context.newPage();
 const errors=[];
 let consents=0;
+const roomRequests=[];
 page.on('pageerror', err => errors.push(err.message));
 page.on('dialog', dialog => dialog.dismiss());
 await page.addInitScript(() => {
@@ -16,6 +17,10 @@ await page.addInitScript(() => {
 await page.route('**/api/playtest/status', route=>route.fulfill({
   status:200,contentType:'application/json',body:JSON.stringify({enabled:true,all_cases:true})
 }));
+await page.route('**/api/create_room', async route=>{
+  roomRequests.push(route.request().postDataJSON());
+  await route.continue();
+});
 await page.route('**/api/playtest/consent', route=>{
   consents++;
   return route.fulfill({status:200,contentType:'application/json',
@@ -84,8 +89,10 @@ try {
     throw Error('Reveal action must be in header');
   if (!(await page.locator('#case-share').isVisible()) || !(await page.locator('#hint').isVisible()))
     throw Error('Share and Hint must be usable');
-  if (!(await page.locator('#case-privacy').isVisible()))
-    throw Error('Eligible playtest privacy control must remain accessible');
+  if (await page.locator('#case-privacy, #case-review-notice').count())
+    throw Error('Privacy controls belong in the homepage footer, not the game');
+  if(roomRequests.length!==1 || roomRequests[0].transcript_capture!=='off')
+    throw Error('Direct case links must not start transcript collection before the homepage notice');
   await page.locator('#reveal').click();
   if (await page.locator('#case-finished').isVisible())
     throw Error('Canceling Reveal must not finish the game');
@@ -105,25 +112,17 @@ try {
   await page.locator('#input').fill('Was the man short?');
   await page.locator('#send').click();
   await page.locator('.msg.bot').last().waitFor();
-  await page.locator('#share-sheet-overlay:visible').waitFor();
+  if (await page.locator('#share-sheet-overlay').isVisible()) throw Error('Sharing sheet must not interrupt gameplay');
   if (!(await page.locator('#chat > #case-brief').count()))
     throw Error('Premise should stay in conversation scrollback after a message');
   if (await page.locator('#starter-nudge').count()) throw Error('Starter nudge should disappear once player engages');
-  if (consents!==0) throw Error('Prompt opened without consent');
-  await page.locator('#share-sheet-no').click();
-  if (await page.locator('#share-sheet-overlay').isVisible()) throw Error('Not now did not dismiss sheet');
-  if (consents!==0) throw Error('Not now must not send consent');
-  await assertViewport('after prompt dismissal');
+  if (consents!==0) throw Error('Direct link must not submit consent');
   await page.locator('#input').fill('Does he have an umbrella?');
   await page.locator('#send').click();
   await page.locator('.msg.bot').last().waitFor();
-  if (await page.locator('#share-sheet-overlay').isVisible()) throw Error('One-time sheet repeated');
-  await page.locator('#case-privacy').click();
-  await page.locator('#share-sheet-overlay:visible').waitFor();
-  await page.locator('#share-sheet-yes').click();
-  await page.waitForFunction(()=>document.getElementById('share-sheet-overlay').hidden);
-  if (consents!==1) throw Error('Explicit accept did not grant consent exactly once');
-  if (!await page.evaluate(()=>Boolean(window.__receiptCopied))) throw Error('Deletion receipt not copied for future access');
+  if (await page.locator('#share-sheet-overlay').isVisible()) throw Error('Sharing sheet must not interrupt subsequent questions');
+  if (consents!==0) throw Error('Questions must not submit consent');
+  await assertViewport('after two questions');
   await page.setViewportSize({width:390,height:520});
   await assertViewport('short viewport');
 
@@ -193,7 +192,7 @@ try {
   if (await page.locator('#case-share').isVisible())
     throw Error('Do not show duplicate share actions when finished');
   if (errors.length) throw Error('JavaScript errors: '+errors.join(' | '));
-  console.log('MOBILE CHAT SMOKE PASSED: direct Hint/Share/Reveal, privacy, keyboard composer, opt-in and completion');
+  console.log('MOBILE CHAT SMOKE PASSED: direct Hint/Share/Reveal, deep-link privacy, keyboard composer and completion');
 } catch(error) {
   console.error('MOBILE CHAT SMOKE FAILED:',error.message);
   console.error('JS ERRORS',JSON.stringify(errors));

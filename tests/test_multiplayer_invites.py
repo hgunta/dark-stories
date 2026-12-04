@@ -64,7 +64,7 @@ def test_public_snapshot_never_reveals_private_solution(client, create_room, mys
 
 def test_near_solution_is_not_exposed_to_other_players(client, create_room, moderator, mystery):
     room = create_room()
-    moderator("Solved")
+    moderator("AlmostSolved")
     assert client.get('/api/join/' + room['room_code']).status_code == 200
     secret_text = "MY_PRIVATE_SOLVED_GUESS"
     near = client.post("/api/message", json={
@@ -73,6 +73,7 @@ def test_near_solution_is_not_exposed_to_other_players(client, create_room, mode
     assert near.json()["solved"] is False
     assert near.json()["almost_solved"] is True
     assert snapshot(client, room["room_code"]).json()["events"] == []
+    moderator("Solved")
     final = client.post("/api/private_guess", json={
         "room_id": room["room_id"], "guess": secret_text
     })

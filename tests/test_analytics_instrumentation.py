@@ -368,5 +368,6 @@ def test_no_new_public_routes_or_request_fields(recording, client):
     assert set(schema["paths"]) == {
         "/api/create_room", "/api/join/{room_code}", "/api/room_state/{room_code}", "/api/mysteries", "/api/hint", "/api/reveal", "/api/message", "/api/private_guess", "/api/feedback", "/api/feedback/details"}
     assert set(schema["components"]["schemas"]["MsgReq"]["properties"]) == {"room_id", "room_code", "text", "solution_attempt"}
-    assert set(schema["components"]["schemas"]["MsgResp"]["properties"]) == {"reply", "solved", "almost_solved"}
+    assert set(schema["components"]["schemas"]["MsgResp"]["properties"]) == {"reply", "solved"}
+    assert set(schema["components"]["schemas"]["QuestionMsgResp"]["properties"]) == {"reply", "solved", "almost_solved"}
     assert rows(recording) == []

@@ -55,11 +55,15 @@ def test_no_per_case_images_and_approved_fonts_and_magnifier():
     assert "fonts.googleapis.com/css2?" in html and "family=Jersey+15" in html
     assert '--font-pixel: "Jersey 15"' in css
     assert "--font-body: var(--font-pixel)" in css
-    assert "background-image:url" not in css.replace(" ", "").lower()
+    image_rules = re.findall(r"([^{}]+)\{([^{}]*background-image\s*:\s*url\([^{}]+)\}", css, re.I)
+    assert len(image_rules) == 1
+    selector, rule = image_rules[0]
+    assert ".case-stamp.pixel-magnifier-reference" in selector
+    assert "data:image/png;base64," in rule
     assert "case-stamp" in html
-    assert "<svg" in html and "Pixel magnifying glass" in html
-    assert "shape-rendering=\"crispEdges\"" in html
-    assert "viewBox=\"0 0 64 64\"" in html
+    assert 'class="case-stamp pixel-magnifier-reference"' in html
+    assert 'aria-label="Crack the Case home"' in html
+    assert "image-rendering:pixelated" in css
     assert "balance" not in html.lower() and "scales" not in html.lower()
     assert "prefers-reduced-motion" in css
     assert ":focus-visible" in css

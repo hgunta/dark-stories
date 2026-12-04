@@ -7,8 +7,8 @@ const errors=[];
 const page=await browser.newPage({viewport:{width:1100,height:900},deviceScaleFactor:1});
 page.on('pageerror', e=>errors.push(e.message));
 const fail=(message, details) => { throw new Error(message+(details?' '+JSON.stringify(details):'')); };
-const pixelFont=(font)=>font.includes('Press Start 2P');
-const bodyFont=(font)=>font.includes('Inter');
+const pixelFont=(font)=>font.includes('Jersey 15');
+const bodyFont=(font)=>font.includes('Jersey 15');
 async function capture(name){
   const bytes=await page.screenshot({type:'jpeg',quality:56,fullPage:true});
   mkdirSync('artifacts/approved-mock',{recursive:true});
@@ -35,7 +35,7 @@ try{
   if(landing.bodyScrollWidth>1102)fail('Desktop landing horizontal scroll',landing);
   await capture('landing');
   await page.locator('#browse-cases').click();
-  await page.waitForFunction(()=>document.querySelectorAll('#case-grid .file-folder').length===5);
+  await page.waitForFunction(()=>document.querySelectorAll('#case-grid .file-folder').length===8);
   await page.evaluate(()=>{document.querySelector('#library-section').scrollIntoView({behavior:'instant',block:'start'});});
   const folders=await page.evaluate(()=>{
     const files=[...document.querySelectorAll('#case-grid .file-folder')];
@@ -45,7 +45,7 @@ try{
     return {boxes,step:boxes[1].y-boxes[0].y,caseCount:files.length,
       scrollWidth:document.documentElement.scrollWidth,viewport:innerWidth};
   });
-  if(folders.caseCount!==5||folders.step>=folders.boxes[0].h*.68||folders.step<38)
+  if(folders.caseCount!==8||folders.step>=folders.boxes[0].h*.68||folders.step<38)
     fail('Folders must overlap tightly but retain an exposed title row',folders);
   if(folders.boxes.some(x=>!pixelFont(x.font)))fail('Folder titles must be pixel',folders);
   if(folders.scrollWidth>folders.viewport+2)fail('Folder library horizontal scroll',folders);
@@ -55,6 +55,7 @@ try{
   const legible=await page.evaluate(()=>{
     const buttons=[...document.querySelectorAll('#case-grid .file-folder')];
     return buttons.map((card,index)=>{
+      card.scrollIntoView({block:'nearest',behavior:'instant'});
       const entry={index,number:card.querySelector('.case-number').textContent,
         title:card.querySelector('.case-title').textContent};
       for(const cls of ['case-number','case-title']){
@@ -96,7 +97,7 @@ try{
   for(const key of ['title','back','reveal','composer','hint'])
     if(!pixelFont(game[key]))fail('Mixed game chrome font: '+key,game);
   for(const key of ['message','premise'])
-    if(!bodyFont(game[key]))fail('Conversation should stay readable Inter: '+key,game);
+    if(!bodyFont(game[key]))fail('Conversation must use approved Jersey 15: '+key,game);
   if(game.chatHeight<180)fail('Game chat too small at desktop',game);
   await capture('game');
   await page.setViewportSize({width:390,height:760});

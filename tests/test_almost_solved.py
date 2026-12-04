@@ -12,7 +12,7 @@ NEAR = "Yes. You're close — keep investigating the missing link."
     ("ms-008", "Was she miming to prerecorded music?"),
     ("ms-001", "Did their fishbowl break?"),
 ])
-def test_almost_solved_prompts_without_ending(client, create_room, moderator, isolated_app, mystery, mid, text):
+def test_almost_solved_prompts_without_ending(editorial_case_access, client, create_room, moderator, isolated_app, mystery, mid, text):
     room = create_room(mid)
     moderator("AlmostSolved", nudge="SECRET: do not leak the answer")
     result = client.post("/api/message", json={
@@ -35,7 +35,7 @@ def test_not_solved_for_single_fish_category(client, create_room, isolated_app):
     assert result.json().get("almost_solved") is None
 
 
-def test_repeated_near_discovery_does_not_complete_case(client, create_room, moderator, isolated_app):
+def test_repeated_near_discovery_does_not_complete_case(editorial_case_access, client, create_room, moderator, isolated_app):
     room = create_room("ms-009")
     moderator("AlmostSolved")
     for _ in range(3):
@@ -46,7 +46,7 @@ def test_repeated_near_discovery_does_not_complete_case(client, create_room, mod
     assert isolated_app.ROOMS[room["room_id"]]["state"]["solved"] is False
 
 
-def test_unknown_with_model_nudge_is_never_almost_solved(client, create_room, moderator):
+def test_unknown_with_model_nudge_is_never_almost_solved(editorial_case_access, client, create_room, moderator):
     room = create_room("ms-009")
     moderator("Unknown", nudge="Ask if it is remotely operated")
     result = client.post("/api/message", json={

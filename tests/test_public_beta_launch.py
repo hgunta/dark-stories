@@ -16,7 +16,8 @@ def test_beta_public_catalogs_and_starts(client):
     for mid in sorted(PUBLIC_IDS|EXPERIMENTAL_IDS):
         response=client.post("/api/create_room",json={"mystery_id":mid})
         assert response.status_code==200, mid
-    for mid in ("ms-004","ms-009","ms-012","ex-002","ex-003","missing","../secrets"):
+    draft_ids = {p.stem for p in (Path(__file__).resolve().parents[1] / "backend" / "mysteries").glob("ms-*.json")} - PUBLIC_IDS
+    for mid in sorted(draft_ids | {"ex-002","ex-003","missing","../secrets"}):
         response=client.post("/api/create_room",json={"mystery_id":mid})
         assert response.status_code==404
         assert response.json()=={"detail":"Mystery not found"}

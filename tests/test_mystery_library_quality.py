@@ -93,7 +93,7 @@ def test_solution_and_answer_variants_cover_core_facts(mid, data):
 
 
 @pytest.mark.parametrize("mid,data", all_cases())
-def test_every_case_plays_from_start_to_reveal(client, mid, data):
+def test_every_case_plays_from_start_to_reveal(editorial_case_access, client, mid, data):
     created = client.post("/api/create_room", json={"mystery_id": mid})
     assert created.status_code == 200
     room = created.json()
@@ -113,7 +113,7 @@ def test_every_case_plays_from_start_to_reveal(client, mid, data):
 
 
 @pytest.mark.parametrize("mid,data", all_cases())
-def test_offline_private_guess_accepts_exact_answer_variants(client, mid, data):
+def test_offline_private_guess_accepts_exact_answer_variants(editorial_case_access, client, mid, data):
     # The deterministic offline fallback is lexical, not a real LLM judge.
     # Testing its exact authored solutions catches bad wiring between
     # content and the private-guess endpoint.

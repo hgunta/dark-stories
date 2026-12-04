@@ -19,6 +19,8 @@ try {
 for(const choice of choices){
   for(const device of [{name:'desktop',width:1100,height:840},{name:'mobile',width:390,height:760}]){
     const page=await browser.newPage({viewport:{width:device.width,height:device.height},deviceScaleFactor:1});
+    // Fix the random featured-case choice only in this comparison browser.
+    await page.addInitScript(() => { Math.random = () => 0; });
     page.on('pageerror',e=>errors.push({font:choice.slug,device:device.name,message:e.message}));
     const url=new URL(base);
     url.searchParams.set('font',choice.slug);

@@ -1,8 +1,10 @@
 name: Mobile chat UX smoke
 
 on:
+  pull_request:
+    branches: [main, feature/pixel-case-stamp-frontend]
   push:
-    branches: [feature/pixel-case-stamp-frontend]
+    branches: [main, feature/pixel-case-stamp-frontend, 'release/**']
     paths:
       - 'frontend/index.html'
       - 'frontend/case-stamp.css'

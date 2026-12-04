@@ -6,6 +6,7 @@ const context=await browser.newContext({viewport:{width:390,height:760},isMobile
 const page=await context.newPage();
 const errors=[];
 let consents=0;
+const roomRequests=[];
 page.on('pageerror', err => errors.push(err.message));
 page.on('dialog', dialog => dialog.dismiss());
 await page.addInitScript(() => {
@@ -16,6 +17,10 @@ await page.addInitScript(() => {
 await page.route('**/api/playtest/status', route=>route.fulfill({
   status:200,contentType:'application/json',body:JSON.stringify({enabled:true,all_cases:true})
 }));
+await page.route('**/api/create_room', async route=>{
+  roomRequests.push(route.request().postDataJSON());
+  await route.continue();
+});
 await page.route('**/api/playtest/consent', route=>{
   consents++;
   return route.fulfill({status:200,contentType:'application/json',
@@ -52,14 +57,42 @@ try {
   if (await page.locator('#case-menu').count()) throw Error('Three-dot menu must be gone');
   if (await page.locator('#hint').evaluate(el => el.parentElement?.classList.contains('composer')) !== true)
     throw Error('Hint must be inside the composer, not in a new mobile controls row');
+  const voice=page.locator('#voice-dictate');
+  if (!(await voice.isVisible())) throw Error('Microphone icon must be visible on mobile');
+  const voiceGeom=await voice.evaluate(el=>{
+    const r=el.getBoundingClientRect(), input=document.querySelector('#input').getBoundingClientRect();
+    return {display:getComputedStyle(el).display,width:r.width,height:r.height,
+      bottom:r.bottom,viewport:window.visualViewport?.height||innerHeight,
+      parent:el.parentElement?.className,text:el.textContent.trim(),
+      label:el.getAttribute('aria-label'),inputBottom:input.bottom};
+  });
+  if (voiceGeom.display==='none'||voiceGeom.width<40||voiceGeom.height<40||
+      voiceGeom.bottom>voiceGeom.viewport+3||
+      voiceGeom.parent!=='composer'||voiceGeom.text!==''||
+      voiceGeom.label!=='Start voice dictation')
+    throw Error('Microphone icon must be visible beside input on mobile: '+JSON.stringify(voiceGeom));
+  const actions=await page.locator('#game-view .composer').evaluate(el=>{
+    const ids=[...el.querySelectorAll('button')].map(x=>x.id);
+    const send=el.querySelector('#send'), mic=el.querySelector('#voice-dictate');
+    const a=send.getBoundingClientRect(),b=mic.getBoundingClientRect();
+    const ac=getComputedStyle(send),bc=getComputedStyle(mic);
+    return {ids,sendX:a.x,micX:b.x,widthDifference:Math.abs(a.width-b.width),
+      heightDifference:Math.abs(a.height-b.height),sendColor:ac.backgroundColor,micColor:bc.backgroundColor};
+  });
+  if (actions.ids.join(',')!=='send,voice-dictate,hint' ||
+      actions.sendX>=actions.micX || actions.widthDifference>2 ||
+      actions.heightDifference>2 || actions.sendColor!==actions.micColor)
+    throw Error('Composer action order and visual consistency regression: '+JSON.stringify(actions));
   if (await page.locator('#case-share').evaluate(el=>el.closest('.game-top-actions')===null))
     throw Error('Share action must be in header');
   if (await page.locator('#reveal').evaluate(el=>el.closest('.game-top-actions')===null))
     throw Error('Reveal action must be in header');
   if (!(await page.locator('#case-share').isVisible()) || !(await page.locator('#hint').isVisible()))
     throw Error('Share and Hint must be usable');
-  if (!(await page.locator('#case-privacy').isVisible()))
-    throw Error('Eligible playtest privacy control must remain accessible');
+  if (await page.locator('#case-privacy, #case-review-notice').count())
+    throw Error('Privacy controls belong in the homepage footer, not the game');
+  if(roomRequests.length!==1 || roomRequests[0].transcript_capture!=='off')
+    throw Error('Direct case links must not start transcript collection before the homepage notice');
   await page.locator('#reveal').click();
   if (await page.locator('#case-finished').isVisible())
     throw Error('Canceling Reveal must not finish the game');
@@ -67,16 +100,8 @@ try {
   if (await page.locator('#menu-solve').count() || await page.locator('#open-solution').count())
     throw Error('Redundant Solve case control is still shown');
   if (await page.locator('#game-goal').count()) throw Error('Goal paragraph must not distract under the premise');
-  const completeInstruction='Ask yes/no questions to crack the case';
-  if ((await page.locator('#input').getAttribute('placeholder'))!==completeInstruction)
-    throw Error('Composer must preserve the complete yes/no instruction');
-  if (!(await page.locator('.composer-prompt').isVisible()) ||
-      (await page.locator('.composer-prompt').textContent()).trim()!==completeInstruction)
-    throw Error('Complete instruction must be visible in the small mobile input');
-  await page.locator('#input').focus();
-  if (await page.locator('.composer-prompt').isVisible())
-    throw Error('Wrapped input instruction should disappear when typing');
-  await page.locator('#input').blur();
+  if (!(await page.locator('#input').getAttribute('placeholder')).includes('crack the case'))
+    throw Error('Composer must explain what to do');
   await page.clock.fastForward(10100);
   await page.locator('#starter-nudge').waitFor();
   if (!(await page.locator('#starter-nudge').textContent()).includes('Try asking'))
@@ -87,25 +112,17 @@ try {
   await page.locator('#input').fill('Was the man short?');
   await page.locator('#send').click();
   await page.locator('.msg.bot').last().waitFor();
-  await page.locator('#share-sheet-overlay:visible').waitFor();
+  if (await page.locator('#share-sheet-overlay').isVisible()) throw Error('Sharing sheet must not interrupt gameplay');
   if (!(await page.locator('#chat > #case-brief').count()))
     throw Error('Premise should stay in conversation scrollback after a message');
   if (await page.locator('#starter-nudge').count()) throw Error('Starter nudge should disappear once player engages');
-  if (consents!==0) throw Error('Prompt opened without consent');
-  await page.locator('#share-sheet-no').click();
-  if (await page.locator('#share-sheet-overlay').isVisible()) throw Error('Not now did not dismiss sheet');
-  if (consents!==0) throw Error('Not now must not send consent');
-  await assertViewport('after prompt dismissal');
+  if (consents!==0) throw Error('Direct link must not submit consent');
   await page.locator('#input').fill('Does he have an umbrella?');
   await page.locator('#send').click();
   await page.locator('.msg.bot').last().waitFor();
-  if (await page.locator('#share-sheet-overlay').isVisible()) throw Error('One-time sheet repeated');
-  await page.locator('#case-privacy').click();
-  await page.locator('#share-sheet-overlay:visible').waitFor();
-  await page.locator('#share-sheet-yes').click();
-  await page.waitForFunction(()=>document.getElementById('share-sheet-overlay').hidden);
-  if (consents!==1) throw Error('Explicit accept did not grant consent exactly once');
-  if (!await page.evaluate(()=>Boolean(window.__receiptCopied))) throw Error('Deletion receipt not copied for future access');
+  if (await page.locator('#share-sheet-overlay').isVisible()) throw Error('Sharing sheet must not interrupt subsequent questions');
+  if (consents!==0) throw Error('Questions must not submit consent');
+  await assertViewport('after two questions');
   await page.setViewportSize({width:390,height:520});
   await assertViewport('short viewport');
 
@@ -175,7 +192,7 @@ try {
   if (await page.locator('#case-share').isVisible())
     throw Error('Do not show duplicate share actions when finished');
   if (errors.length) throw Error('JavaScript errors: '+errors.join(' | '));
-  console.log('MOBILE CHAT SMOKE PASSED: direct Hint/Share/Reveal, privacy, keyboard composer, opt-in and completion');
+  console.log('MOBILE CHAT SMOKE PASSED: direct Hint/Share/Reveal, deep-link privacy, keyboard composer and completion');
 } catch(error) {
   console.error('MOBILE CHAT SMOKE FAILED:',error.message);
   console.error('JS ERRORS',JSON.stringify(errors));

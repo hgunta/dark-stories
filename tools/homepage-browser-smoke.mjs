@@ -15,13 +15,28 @@ await page.addInitScript(() => {
 await page.route('**/api/playtest/status', route => route.fulfill({
   status:200,contentType:'application/json',body:JSON.stringify({enabled:true,all_cases:true})
 }));
-await page.route('**/api/playtest/consent', route => route.fulfill({
-  status:200,contentType:'application/json',
-  body:JSON.stringify({enabled:true,deletion_token:'example-only-disposable-test-receipt'})
-}));
+const requests=[]; const deletes=[];
+await page.route('**/api/create_room', async route => {
+  const request=route.request().postDataJSON(); requests.push(request);
+  const response=await route.fetch();
+  const body=await response.json();
+  body.playtest_consent_key='example-only-test-creator-key-123456789';
+  if(request.transcript_capture==='default_notice_v1')
+    body.playtest_deletion_token='example-only-test-receipt-'+requests.length;
+  await route.fulfill({response,json:body});
+});
+await page.route('**/api/playtest/delete', route => {
+  deletes.push(route.request().postDataJSON());
+  return route.fulfill({json:{deleted:true}});
+});
 try {
   await page.goto(base,{waitUntil:'domcontentloaded'});
   await page.locator('#start-game:not([disabled])').waitFor();
+  if (!(await page.locator('footer #review-summary').isVisible()) || (await page.locator('#review-summary').textContent()).trim()!=='Privacy') throw Error('Expected a discreet footer privacy link');
+  await page.locator('#review-summary').click();
+  if (!(await page.locator('#review-notice p').first().isVisible()) || !(await page.locator('#review-notice p').first().textContent()).includes('We save game chats started here by default')) throw Error('Footer must disclose default review');
+  if((await page.locator('#review-state').textContent()).trim()!=='Save my chats: On') throw Error('New players must see chat saving on');
+  await page.locator('#review-summary').click();
   const title=await page.title();
   if(!title.includes('Crack the Case'))throw Error('Incorrect browser title: '+title);
   // Landing should have one browse action, one start action, no extra pitch.
@@ -54,13 +69,16 @@ try {
   await page.locator('#browse-cases').click();
   if (!(await page.locator('#library-section').isVisible()))
     throw Error('Browse cases must open the library');
-  await page.waitForFunction(() => document.querySelectorAll('#case-grid .case-tile').length === 5);
+  await page.waitForFunction(() => document.querySelectorAll('#case-grid .case-tile').length === 8);
   const cards=await page.locator('#case-grid .case-tile').allTextContents();
-  if (cards.length!==5 || cards.some(text=>/experimental|unreviewed/i.test(text)))
-    throw Error('Expected five equally presented cases with no experimental labels: '+JSON.stringify(cards));
-  if (!(await page.locator('#case-count').textContent()).includes('5 cases'))
-    throw Error('Unified library count should include all five mysteries');
-  if (!cards.some(text=>text.includes('CASE 004')) || !cards.some(text=>text.includes('CASE 005')))
+  if(cards.some(text=>text.includes('The Rehearsal Note'))) throw Error('Retired case is still listed');
+  const retired=await page.request.post(new URL('/api/create_room',base).href,{data:{mystery_id:'ex-002'}});
+  if(retired.status()!==404) throw Error('Retired case must not open directly');
+  if (cards.length!==8 || cards.some(text=>/experimental|unreviewed/i.test(text)))
+    throw Error('Expected eight equally presented cases with no experimental labels: '+JSON.stringify(cards));
+  if (!(await page.locator('#case-count').textContent()).includes('8 cases'))
+    throw Error('Unified library count should include all eight mysteries');
+  if (!cards.some(text=>text.includes('CASE 004')) || !cards.some(text=>text.includes('CASE 007')))
     throw Error('Additional cases should use normal case numbers');
   const extraCard=page.locator('#case-grid .case-tile').filter({hasText:'CASE 004'});
   const extraTitle=(await extraCard.locator('.case-title').textContent()).trim();
@@ -91,21 +109,31 @@ try {
   await page.waitForFunction(()=>!document.getElementById('game-view').hidden);
   const gameName=(await page.locator('#playing-title').textContent()).trim();
   if(gameName!==second)throw Error('Featured card opened '+gameName+' instead of '+second);
-  // Optional sharing is intentionally deferred until after the first answer.
+  // Default review uses a notice, never an automatic permission sheet.
   if (await page.locator('#share-sheet-overlay').isVisible())
     throw Error('Consent sheet should not interrupt the premise');
-  if (await page.locator('#playtest-opt-in').isChecked())
-    throw Error('Sharing must default off');
+  if (!requests.every(r=>r.transcript_capture==='default_notice_v1'))
+    throw Error('New browser sessions should request notified default review');
+  if (await page.locator('#game-view #case-privacy, #game-view #case-review-notice').count())
+    throw Error('The game must contain no review notice or controls');
   await page.locator('#input').fill('Is the location important?');
   await page.locator('#send').click();
-  await page.locator('#share-sheet-overlay:visible').waitFor();
-  if (await page.locator('#playtest-opt-in').isChecked())
-    throw Error('Opening the consent sheet cannot enable sharing');
-  await page.locator('#share-sheet-no').click();
+  await page.locator('.msg.bot').last().waitFor();
   if (await page.locator('#share-sheet-overlay').isVisible())
-    throw Error('Decline should dismiss the consent sheet');
+    throw Error('Default review must not interrupt gameplay');
+  await page.locator('#back-to-cases').click();
+  if(await page.locator('#review-delete-saved').isVisible()) throw Error('Privacy settings should be collapsed by default');
+  await page.locator('#review-notice summary').click();
+  await page.locator('#review-delete-saved').click();
+  await page.waitForFunction(()=>document.getElementById('review-settings-status').textContent.includes('Saved chats deleted'));
+  if((await page.locator('#review-state').textContent()).trim()!=='Save my chats: Off') throw Error('Deletion must display chat saving off');
+  if(deletes.length!==2) throw Error('Expected both saved chat receipts to be deleted');
+  await page.locator('#start-game').click();
+  await page.waitForFunction(()=>!document.getElementById('game-view').hidden);
+  if(requests.at(-1).transcript_capture!=='off')
+    throw Error('Opt-out must survive new games');
   if(jsErrors.length)throw Error('Browser JavaScript errors: '+jsErrors.join(' | '));
-  console.log(JSON.stringify({brand,first,firstNumber,second,secondNumber,gameName,singleBrowse:true,fiveUnifiedCases:true,noDeletionForm:true,defaultConsentOff:true,jsErrors}));
+  console.log(JSON.stringify({brand,first,firstNumber,second,secondNumber,gameName,singleBrowse:true,eightUnifiedCases:true,defaultReviewOn:true,deleteAndOptOut:true,jsErrors}));
   console.log('HOMEPAGE MINIMAL UX SMOKE PASSED');
 }catch(e){
   console.log('PAGE_ERRORS:',JSON.stringify(jsErrors));

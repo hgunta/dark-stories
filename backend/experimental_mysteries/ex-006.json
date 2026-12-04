@@ -1,0 +1,53 @@
+{
+  "mystery_id": "ex-006",
+  "title": "The Race to Finish Last",
+  "premise_public": "Two riders are told that the prize goes to whoever owns the horse that crosses the finish line last. Yet as soon as the race begins, both race toward the finish at full speed. Why would riding faster improve either person's chance of winning?",
+  "solution_summary": "They swapped horses, so racing the other person's horse across first improved the chance that their own horse would finish last and win.",
+  "minimum_solution": "They swapped horses before the race. Because the public prize rule concerns ownership, identifying the swap alone is sufficient.",
+  "facts": [
+    {
+      "text": "The prize goes to the owner of the horse finishing last, not its rider.",
+      "required": false
+    },
+    {
+      "text": "The competitors exchanged horses before racing.",
+      "required": true
+    },
+    {
+      "text": "Each rider now benefits by getting the other owner's horse across first, leaving their own horse behind.",
+      "required": false
+    }
+  ],
+  "acceptable_solutions": [
+    "They swapped horses.",
+    "Each rider is riding the other person's horse.",
+    "They exchanged mounts, so each wants the horse they ride to finish first and their own to finish last."
+  ],
+  "hints": [
+    "The riders' incentive has changed, but the prize rule has not.",
+    "A rider and the owner of the horse they ride need not be the same person."
+  ],
+  "forbidden_reveals": [
+    "swap",
+    "swapped",
+    "exchange",
+    "exchanged",
+    "switch horses",
+    "switched horses",
+    "other person's horse",
+    "rival's horse"
+  ],
+  "metadata": {
+    "difficulty": "medium",
+    "tags": [
+      "logic",
+      "nonviolent"
+    ],
+    "source_credit": {
+      "name": "Mala Kumar, Happy Maths – 3: Measurements, © Pratham Books (2008; 2013 edition), CC BY 3.0; adapted and rewritten",
+      "url": "https://upload.wikimedia.org/wikipedia/commons/c/c0/Happy-Maths-3-English.pdf",
+      "license": "https://creativecommons.org/licenses/by/3.0/"
+    },
+    "preview_pilot": true
+  }
+}

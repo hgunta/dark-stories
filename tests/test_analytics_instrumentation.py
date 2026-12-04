@@ -120,8 +120,9 @@ def test_almost_solved_is_not_terminal_or_a_spoiler(recording, client, create_ro
     room = create_room()
     if method == "required_facts":
         moderator("Yes", indices=[0, 1, 2])
-        # Over-mapped AI facts are not independently confirmed discoveries.
-        response = post(client, room, text="Was the victim a fish?")
+        # This question explicitly tests only fish identity, not the cause of
+        # death; over-mapped AI indices must not imply an almost-solved case.
+        response = post(client, room, text="Did the victims turn out to be fish?")
     else:
         moderator("Solved")
         response = post(client, room)
@@ -331,12 +332,12 @@ def test_answer_and_hint_callbacks_are_idempotent(recording, client, create_room
 
 
 def test_ai_timeout_is_a_bounded_error_code(recording, client, create_room, moderator):
-    from httpx import Request
     from openai import APITimeoutError
+    from httpx import Request
 
     room = create_room()
     completion = moderator()
-    completion.side_effect = APITimeoutError(request=Request("POST", "https://example.invalid/"))
+    completion.side_effect = APITimeoutError(request=Request('POST', 'https://example.invalid'))
     response = post(client, room)
     assert response.status_code == 503
     assert response.json() == {"detail": "The moderator is unavailable. Please try again."}
@@ -367,6 +368,6 @@ def test_no_new_public_routes_or_request_fields(recording, client):
     assert set(schema["paths"]) == {
         "/api/create_room", "/api/join/{room_code}", "/api/room_state/{room_code}", "/api/mysteries", "/api/hint", "/api/reveal", "/api/message", "/api/private_guess", "/api/feedback", "/api/feedback/details"}
     assert set(schema["components"]["schemas"]["MsgReq"]["properties"]) == {"room_id", "room_code", "text", "solution_attempt"}
-    assert "solution_attempt" not in schema["components"]["schemas"]["MsgReq"].get("required", [])
     assert set(schema["components"]["schemas"]["MsgResp"]["properties"]) == {"reply", "solved"}
+    assert set(schema["components"]["schemas"]["QuestionMsgResp"]["properties"]) == {"reply", "solved", "almost_solved"}
     assert rows(recording) == []

@@ -125,11 +125,10 @@ def test_private_guesses_not_appended_public_even_as_nudges(
     assert snapshot(client, room)["events"] == []
 
 
-def test_solution_submission_uses_original_chat_not_second_form():
-    html = (Path(__file__).resolve().parents[1]/"frontend/index.html").read_text()
-    assert 'id="input"' in html
+def test_chat_first_ui_no_separate_private_guess_form():
+    html = (Path(__file__).resolve().parents[1] / "frontend/index.html").read_text()
     assert 'id="private-guess-form"' not in html
     assert 'id="private-guess-input"' not in html
-    assert "async function sendText(text)" in html
-    assert 'id="open-solution"' not in html
-    assert 'id="case-finished"' in html
+    assert 'id="input"' in html
+    assert "/api/message" in html
+    assert "Private solution guesses are not yet supported." not in html

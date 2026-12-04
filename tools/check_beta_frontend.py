@@ -37,7 +37,8 @@ def main():
     parsed=Inspector();parsed.feed(page)
     assert parsed.ids.get("feedback-panel")==1,parsed.ids
     assert parsed.ids.get("playtest-opt-in")==1
-    assert parsed.ids.get("feedback-parking")==1
+    assert parsed.ids.get("case-brief")==1
+    assert parsed.ids.get("review-notice")==1
     assert all(count==1 for count in parsed.ids.values()), "Duplicate HTML element IDs"
     assert parsed.inline,"No inline JavaScript to check"
     for script in parsed.inline:

@@ -55,6 +55,13 @@ def create_room(client):
 
 
 @pytest.fixture
+def editorial_case_access(monkeypatch, isolated_app):
+    """Permit draft mysteries only inside explicitly opted-in offline tests."""
+    drafts = {p.stem for p in (Path(__file__).resolve().parents[1] / "backend" / "mysteries").glob("ms-*.json")}
+    monkeypatch.setattr(isolated_app, "BETA_ALL_CASE_IDS", isolated_app.BETA_ALL_CASE_IDS | drafts)
+
+
+@pytest.fixture
 def mystery():
     def load(mystery_id):
         path = Path(__file__).resolve().parents[1] / "backend" / "mysteries" / f"{mystery_id}.json"

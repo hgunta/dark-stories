@@ -1,10 +1,10 @@
-"""Public beta release contract: exactly five cases, subtle voluntary consent,
+"""Public release contract: eight published cases, review safeguards,
 and an in-conversation rating card. Source controls are explicitly enforced.
 """
 from pathlib import Path
 
 PUBLIC_IDS={"ms-001","ms-002","ms-003"}
-EXPERIMENTAL_IDS={"ex-001","ex-002"}
+EXPERIMENTAL_IDS={"ex-001","ex-004","ex-005","ex-006","ex-007"}
 
 def test_beta_public_catalogs_and_starts(client):
     ordinary=client.get("/api/mysteries")
@@ -16,25 +16,21 @@ def test_beta_public_catalogs_and_starts(client):
     for mid in sorted(PUBLIC_IDS|EXPERIMENTAL_IDS):
         response=client.post("/api/create_room",json={"mystery_id":mid})
         assert response.status_code==200, mid
-    for mid in ("ms-004","ms-009","ms-012","missing"):
+    draft_ids = {p.stem for p in (Path(__file__).resolve().parents[1] / "backend" / "mysteries").glob("ms-*.json")} - PUBLIC_IDS
+    for mid in sorted(draft_ids | {"ex-002","ex-003","missing","../secrets"}):
         response=client.post("/api/create_room",json={"mystery_id":mid})
         assert response.status_code==404
         assert response.json()=={"detail":"Mystery not found"}
 
-def test_opt_in_is_optional_compact_and_never_prechecked():
+def test_privacy_controls_and_notice_are_available_without_in_game_prompt():
     html=(Path(__file__).resolve().parents[1]/"frontend"/"index.html").read_text()
-    assert 'type="checkbox" id="playtest-opt-in"' in html
-    assert 'id="playtest-sharing-details"' not in html
-    assert "possible AI training" in html
-    assert "Share future chat to improve the moderator" in html
-    assert html.index('id="chat"') < html.index('id="playtest-opt-in-panel"')
-    assert "el('playtest-opt-in-panel').hidden = true;" in html
-    assert 'id="share-sheet-overlay"' in html
-    assert 'id="share-sheet-no"' in html
-    assert "markSharingPromptSeen('declined')" in html
-    assert "Deletion receipt copied to clipboard." in html
-    assert "window.prompt('Chat sharing enabled." in html
-    assert "checked id=\"playtest-opt-in\"" not in html
+    assert 'id="review-summary"' in html
+    assert 'id="review-preference"' in html
+    assert 'id="review-delete-saved"' in html
+    assert "PLAYTEST_ALL_CASES_READY" in html
+    assert "maybeOfferSharingSheet()" not in html
+    assert 'id="case-privacy"' not in html
+    assert 'checked id="playtest-opt-in"' not in html
 
 def test_feedback_is_moved_into_chat_on_all_terminal_paths():
     html=(Path(__file__).resolve().parents[1]/"frontend"/"index.html").read_text()

@@ -1,7 +1,7 @@
 """Bounded, process-local post-game feedback MVP. Not durable on Render.
 
-Ratings, issue codes and optional bounded comments are temporary.
-Never treat comments as chat transcripts or training data.
+Ratings, issue codes and optional bounded feedback comments are temporary.
+Never use these comments as game transcripts or training data.
 """
 
 from threading import Lock
@@ -40,7 +40,6 @@ class FeedbackStore:
             item["issue"] = issue
             item["note"] = note[:500]
             return "updated"
-
 
     def count(self):
         with self._lock:

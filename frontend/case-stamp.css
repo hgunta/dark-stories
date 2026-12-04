@@ -1,5 +1,5 @@
 /* Crack the Case — unified pixel-art Case File skin.
-   Jersey 15 throughout the site, including the conversation.
+   Press Start 2P throughout the site, including the conversation.
    Keep font proportions native; use deliberate sizes, wrapping and line heights
    to preserve legibility on narrow screens, browser zoom and Android keyboards. */
 :root {
@@ -1831,12 +1831,17 @@ html, body, body *, body *::before, body *::after {
 }
 
 
-/* Approved Jersey 15 typography, matching the preview comparison. */
-:root { --comparison-font: "Jersey 15", sans-serif; }
-html body,
-html body *,
-html body *::before,
-html body *::after {
+/* PREVIEW-ONLY FONT COMPARISON — all four choices use the same page content,
+   button shapes, layouts, and color palette. The selected font is used
+   consistently across EVERY screen, including chat and headings. */
+html[data-font-compare="pixelify"] { --comparison-font:"Pixelify Sans",sans-serif; }
+html[data-font-compare="jersey15"] { --comparison-font:"Jersey 15",sans-serif; }
+html[data-font-compare="jersey10"] { --comparison-font:"Jersey 10",sans-serif; }
+html[data-font-compare="vt323"] { --comparison-font:"VT323",monospace; }
+html[data-font-compare] body,
+html[data-font-compare] body *,
+html[data-font-compare] body *::before,
+html[data-font-compare] body *::after {
   font-family:var(--comparison-font) !important;
   font-stretch:normal !important;
   font-synthesis:none !important;
@@ -1846,61 +1851,64 @@ html body *::after {
 /* Existing Press Start 2P was designed around 8-11px labels. Normalize the
    new pixel-font x-height so the comparison reflects usable products rather
    than giving one family an artificially tiny UI. Same rules for all four. */
-html .brand-wordmark { font-size:clamp(24px,3.4vw,40px) !important; line-height:1.1; max-width:8.7ch; }
-html #landing-view .hero h1 {font-size:clamp(15px,1.7vw,18px) !important;line-height:1.5;}
-html #landing-view .featured-label {font-size:15px !important;}
-html #landing-view #featured-title {font-size:clamp(25px,3vw,34px) !important;line-height:1.2;}
-html #landing-view #featured-premise {font-size:clamp(18px,2vw,23px) !important;line-height:1.45;}
-html #landing-view #start-game,
-html #landing-view #browse-cases {font-size:20px !important;line-height:1.2;}
-html #landing-view .library-heading h2 {font-size:25px !important;}
-html #landing-view #case-count {font-size:17px !important;}
-html #case-grid.case-file-stack .file-folder .case-number {font-size:16px !important;line-height:1.15;}
-html #case-grid.case-file-stack .file-folder .case-title {font-size:22px !important;line-height:1.15;top:8px;}
-html #game-view #back-to-cases,
-html #game-view .reveal-link {font-size:17px !important;}
-html #game-view #playing-title {font-size:clamp(20px,2.2vw,27px) !important;line-height:1.2;}
-html #game-view .chat .msg {font-size:19px !important;line-height:1.5;}
-html #game-view .chat #premise {font-size:20px !important;line-height:1.5;}
-html #game-view .chat .case-opening-question {font-size:19px !important;line-height:1.5;}
-html #game-view .chat .starter-nudge,
-html #game-view .chat .feedback-panel {font-size:17px !important;line-height:1.4;}
-html #game-view .composer input {font-size:17px !important;line-height:1.3;}
-html #game-view .composer .composer-hint {font-size:17px !important;line-height:1.3;}
-html #game-view .chat .feedback-panel button,
-html #game-view .chat .feedback-panel label,
-html #game-view .chat .feedback-panel textarea,
-html #game-view .chat .feedback-panel select {font-size:16px !important;line-height:1.4;}
-html .case-finished,
-html .case-finished button {font-size:16px !important;line-height:1.35;}
+html[data-font-compare] .brand-wordmark { font-size:clamp(24px,3.4vw,40px) !important; line-height:1.1; max-width:8.7ch; }
+html[data-font-compare] #landing-view .hero h1 {font-size:clamp(15px,1.7vw,18px) !important;line-height:1.5;}
+html[data-font-compare] #landing-view .featured-label {font-size:15px !important;}
+html[data-font-compare] #landing-view #featured-title {font-size:clamp(25px,3vw,34px) !important;line-height:1.2;}
+html[data-font-compare] #landing-view #featured-premise {font-size:clamp(18px,2vw,23px) !important;line-height:1.45;}
+html[data-font-compare] #landing-view #start-game,
+html[data-font-compare] #landing-view #browse-cases {font-size:20px !important;line-height:1.2;}
+html[data-font-compare] #landing-view .library-heading h2 {font-size:25px !important;}
+html[data-font-compare] #landing-view #case-count {font-size:17px !important;}
+html[data-font-compare] #case-grid.case-file-stack .file-folder .case-number {font-size:16px !important;line-height:1.15;}
+html[data-font-compare] #case-grid.case-file-stack .file-folder .case-title {font-size:22px !important;line-height:1.15;top:8px;}
+html[data-font-compare] #game-view #back-to-cases,
+html[data-font-compare] #game-view .reveal-link {font-size:17px !important;}
+html[data-font-compare] #game-view #playing-title {font-size:clamp(20px,2.2vw,27px) !important;line-height:1.2;}
+html[data-font-compare] #game-view .chat .msg {font-size:19px !important;line-height:1.5;}
+html[data-font-compare] #game-view .chat #premise {font-size:20px !important;line-height:1.5;}
+html[data-font-compare] #game-view .chat .case-opening-question {font-size:19px !important;line-height:1.5;}
+html[data-font-compare] #game-view .chat .starter-nudge,
+html[data-font-compare] #game-view .chat .feedback-panel {font-size:17px !important;line-height:1.4;}
+html[data-font-compare] #game-view .composer input {font-size:17px !important;line-height:1.3;}
+html[data-font-compare] #game-view .composer .composer-hint {font-size:17px !important;line-height:1.3;}
+html[data-font-compare] #game-view .chat .feedback-panel button,
+html[data-font-compare] #game-view .chat .feedback-panel label,
+html[data-font-compare] #game-view .chat .feedback-panel textarea,
+html[data-font-compare] #game-view .chat .feedback-panel select {font-size:16px !important;line-height:1.4;}
+html[data-font-compare] .case-finished,
+html[data-font-compare] .case-finished button {font-size:16px !important;line-height:1.35;}
 /* An empty composer on mobile already has the full prompt as a two-line
    overlay; keep that prompt consistent with the chosen font. */
 @media(max-width:650px){
-  html .brand-wordmark {font-size:clamp(20px,5vw,25px) !important;}
-  html #landing-view .hero h1 {font-size:13px !important;}
-  html #landing-view .featured-label {font-size:13px !important;}
-  html #landing-view #featured-title {font-size:25px !important;}
-  html #landing-view #featured-premise {font-size:18px !important;}
-  html #landing-view #start-game,
-  html #landing-view #browse-cases {font-size:17px !important;}
-  html #case-grid.case-file-stack .file-folder .case-number {font-size:13px !important;}
-  html #case-grid.case-file-stack .file-folder .case-title {font-size:17px !important;top:8px;}
-  html #game-view #back-to-cases,
-  html #game-view .reveal-link {font-size:13px !important;}
-  html #game-view #playing-title {font-size:16px !important;}
-  html #game-view .chat .msg {font-size:16px !important;line-height:1.4;}
-  html #game-view .chat #premise {font-size:17px !important;line-height:1.45;}
-  html #game-view .chat .case-opening-question {font-size:16px !important;}
-  html #game-view .composer input {font-size:15px !important;}
-  html #game-view .composer .composer-hint {font-size:14px !important;}
-  html #game-view .composer .composer-prompt {font-size:12px !important;line-height:1.2;}
+  html[data-font-compare] .brand-wordmark {font-size:clamp(20px,5vw,25px) !important;}
+  html[data-font-compare] #landing-view .hero h1 {font-size:13px !important;}
+  html[data-font-compare] #landing-view .featured-label {font-size:13px !important;}
+  html[data-font-compare] #landing-view #featured-title {font-size:25px !important;}
+  html[data-font-compare] #landing-view #featured-premise {font-size:18px !important;}
+  html[data-font-compare] #landing-view #start-game,
+  html[data-font-compare] #landing-view #browse-cases {font-size:17px !important;}
+  html[data-font-compare] #case-grid.case-file-stack .file-folder .case-number {font-size:13px !important;}
+  html[data-font-compare] #case-grid.case-file-stack .file-folder .case-title {font-size:17px !important;top:8px;}
+  html[data-font-compare] #game-view #back-to-cases,
+  html[data-font-compare] #game-view .reveal-link {font-size:13px !important;}
+  html[data-font-compare] #game-view #playing-title {font-size:16px !important;}
+  html[data-font-compare] #game-view .chat .msg {font-size:16px !important;line-height:1.4;}
+  html[data-font-compare] #game-view .chat #premise {font-size:17px !important;line-height:1.45;}
+  html[data-font-compare] #game-view .chat .case-opening-question {font-size:16px !important;}
+  html[data-font-compare] #game-view .composer input {font-size:15px !important;}
+  html[data-font-compare] #game-view .composer .composer-hint {font-size:14px !important;}
+  html[data-font-compare] #game-view .composer .composer-prompt {font-size:12px !important;line-height:1.2;}
 }
 @media(max-width:365px){
-  html #game-view .composer .composer-prompt {font-size:10px !important;}
+  html[data-font-compare] #game-view .composer .composer-prompt {font-size:10px !important;}
 }
 
 
-/* Production: ordered composer controls — Send, mic, Hint.
+
+
+
+/* Preview: ordered composer controls — Send, mic, Hint.
    Send and microphone share the same button geometry and gold styling. */
 #game-view .composer { display:flex; align-items:center; gap:8px; }
 #game-view .composer input { order:0; flex:1 1 0; min-width:0; padding-right:13px; }
@@ -1963,3 +1971,88 @@ html .case-finished button {font-size:16px !important;line-height:1.35;}
   #game-view .composer .composer-hint { min-width:42px; padding:5px 3px; }
   #game-view .composer:has(#input:placeholder-shown):not(:focus-within) .composer-prompt { right:142px; font-size:10px !important; }
 }
+
+
+/* End-of-case ratings: use the same body scale as the chat, not the old
+   tiny pixel-font rules. SVG stars retain the existing fill/hover behavior. */
+#game-view .chat .feedback-panel {
+  --feedback-copy-size:19px;
+  font-family:var(--font-body);
+}
+html[data-font-compare] #game-view .chat .feedback-panel,
+html[data-font-compare] #game-view .chat .feedback-panel p,
+html[data-font-compare] #game-view .chat .feedback-panel label,
+html[data-font-compare] #game-view .chat .feedback-panel button:not(.rating-star),
+html[data-font-compare] #game-view .chat .feedback-panel select,
+html[data-font-compare] #game-view .chat .feedback-panel textarea {
+  font-size:var(--feedback-copy-size) !important;
+  line-height:1.5;
+}
+html[data-font-compare] #game-view .chat .feedback-panel .rating-star {
+  font-size:32px !important;
+  line-height:1;
+  flex:0 0 auto;
+  padding:0;
+}
+#game-view .chat .feedback-panel .rating-star svg {
+  display:block;
+  width:32px;
+  height:32px;
+  pointer-events:none;
+}
+@media(max-width:650px) {
+  #game-view .chat .feedback-panel { --feedback-copy-size:16px; }
+  #game-view .chat .feedback-panel .rating-star svg { width:30px; height:30px; }
+}
+
+
+/* Sharing dialog: match the normal conversation typography. The privacy
+   disclosure and both decisions must be equally legible on every screen. */
+html[data-font-compare] #share-sheet-overlay .share-sheet {
+  --sharing-copy-size:19px;
+  font-size:var(--sharing-copy-size);
+  line-height:1.5;
+}
+html[data-font-compare] #share-sheet-overlay .share-sheet h2 {
+  font-size:24px;
+  line-height:1.3;
+  margin-bottom:12px;
+}
+html[data-font-compare] #share-sheet-overlay .share-sheet p,
+html[data-font-compare] #share-sheet-overlay .share-sheet button {
+  font-size:var(--sharing-copy-size);
+  line-height:1.5;
+}
+html[data-font-compare] #game-view .case-privacy-link {
+  font-size:16px;
+  line-height:1.4;
+}
+@media(max-width:650px) {
+  html[data-font-compare] #share-sheet-overlay .share-sheet { --sharing-copy-size:16px; }
+  html[data-font-compare] #share-sheet-overlay .share-sheet h2 { font-size:21px; }
+  html[data-font-compare] #game-view .case-privacy-link { font-size:15px; }
+}
+
+/* Default review is a visible notice, never a permission interruption. */
+html[data-font-compare] .review-notice,
+html[data-font-compare] .review-notice button {font-size:16px;line-height:1.45; color:var(--paper-light);}
+.review-notice { margin:8px 0; }
+.review-notice button {background:transparent;border:0;text-decoration:underline;padding:4px 0;cursor:pointer;}
+@media(max-width:650px){html[data-font-compare] .review-notice,html[data-font-compare] .review-notice button {font-size:15px;}}
+
+/* Keep the homepage action area clean; privacy details stay accessible on demand. */
+.review-settings { text-align:center; margin:18px auto 0; max-width:620px; }
+.review-settings summary { display:inline-block; cursor:pointer; text-decoration:underline; color:var(--paper-light); font-size:15px; }
+.review-settings p { margin:8px 0; text-align:left; }
+
+/* Keep the premise entirely story-only; one readable review control outside the chat. */
+html[data-font-compare] #game-view #case-privacy {flex:0 0 auto;align-self:center;margin:2px auto 4px;padding:3px 8px;min-height:24px;color:var(--paper-light);font-size:15px;line-height:1.25;text-align:center;background:transparent;border:0;text-decoration:underline;cursor:pointer;}
+#game-view #case-privacy[hidden]{display:none !important;}
+html[data-font-compare] #game-view #case-privacy:hover {color:#fff;}
+@media(max-width:650px){html[data-font-compare] #game-view #case-privacy {font-size:14px;}}
+
+/* Privacy is a discreet footer link, never part of the featured case or chat. */
+.landing-privacy-footer { width:100%; text-align:center; padding:26px 12px 14px; margin-top:auto; box-sizing:border-box; }
+.landing-privacy-footer .review-settings { margin:0 auto; }
+html[data-font-compare] .landing-privacy-footer .review-settings summary {font-size:14px;line-height:1.4;opacity:.85;}
+.landing-privacy-footer .review-settings summary:focus-visible {outline:2px solid currentColor;outline-offset:4px;}
